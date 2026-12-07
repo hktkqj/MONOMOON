@@ -24,19 +24,33 @@
 
 发行目录包含地图瓦片、标记、书页图像以及已发布攻略引用的本地图片。页面通过相对路径加载这些资源，支持域名根目录和仓库子路径。将 `dist/` 专用于构建产物，编辑源文件请使用 `map_export/`。普通读者访问静态站点即可，服务器只需提供静态文件。
 
-## 首次同步源仓库
+## 贡献标记和攻略
 
-在 GitHub 创建一个空仓库，然后在本机仓库根目录运行以下命令。将 URL 中的占位符替换为实际的账号和仓库名。
+**直接投稿**。登录 GitHub，填写标记名称和房间坐标，或提供书页编号。将一级提示与完整解法分开写，维护者可以据此将内容补入地图。[提交标记攻略](https://github.com/hktkqj/MONOMOON/issues/new?template=marker-guide.md)
+
+**提交可预览的修改**。先 Fork 仓库，将自己的副本克隆到本机并创建贡献分支。把下面的 `YOUR-ACCOUNT` 换成你的 GitHub 用户名。
 
 ```powershell
-git add .
-git status --short
-git commit -m "Add MONOMOON interactive map and authoring tools"
-git remote add origin https://github.com/OWNER/REPOSITORY.git
-git push -u origin main
+git clone https://github.com/YOUR-ACCOUNT/MONOMOON.git
+cd MONOMOON
+git switch -c guide-update
+python tools/guide_author.py
 ```
 
-后续在本机编辑并发布后，运行 `git add map_export/guides`，检查 `git diff --cached`，再提交并推送。游戏程序、采集素材和生成的发行目录已通过根目录的 `.gitignore` 排除。
+按上方编辑步骤保存并预览。完成后按 Ctrl+C 停止作者服务，执行以下命令，将攻略及新增图片一起推送到自己的 Fork。
+
+```powershell
+git add map_export/guides
+git diff --cached --stat
+git commit -m "补充地图标记攻略"
+git push -u origin guide-update
+```
+
+在 GitHub 打开 Pull Request，目标选择 `hktkqj/MONOMOON` 的 `main`，在说明里写明标记名称、位置和修改内容。合并后，攻略会随下一次站点部署发布。
+
+## 自托管
+
+克隆仓库后执行 `python tools/export_site.py`，把生成的 `dist/` **里面的内容**复制到静态服务器的网站目录，让 `index.html` 位于访问入口。地图也支持部署在子目录，例如 `/monomoon/`。需要自行维护内容时，可 Fork 仓库，在本机编辑后重新构建和部署。使用 GitHub Pages 或 Cloudflare Pages 的步骤如下。
 
 ## 发布到 GitHub Pages
 
