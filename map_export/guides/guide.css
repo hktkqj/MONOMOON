@@ -1,0 +1,24 @@
+.guide-dialog { box-sizing:border-box; width:min(620px,calc(100vw - 24px)); max-height:86dvh; overflow:auto; padding:18px; color:#eee8d7; background:#19211e; border:1px solid #79745e; border-radius:10px; box-shadow:0 14px 64px #0009; font:15px/1.55 system-ui,sans-serif }
+.guide-dialog::backdrop { background:#080d0aba }
+.guide-dialog header,.guide-dialog .guide-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:0; background:none; border:0 }
+.guide-dialog h2 { margin:0; font-size:20px; color:#f0dfb2 }
+:is(.guide-dialog, #markerGuide) h3 { font-size:16px; margin:14px 0 6px }
+#markerGuide { font-size:14px; line-height:1.5 }
+#markerGuide button:not(.spoiler button) { margin:8px 6px 0 0; padding:4px 8px }
+.guide-dialog header + .guide-body { margin-top:12px }
+.guide-dialog button,.guide-dialog select,.guide-entry { padding:5px 10px; background:#27352d; border:1px solid #687365; border-radius:4px; color:#eee8d7; font:inherit; cursor:pointer }
+.guide-dialog .guide-tools { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:5px 0; font-size:13px }
+.guide-tools select { max-width:100%; min-width:0 }
+.guide-dialog textarea { width:100%; box-sizing:border-box; min-height:104px; resize:vertical; background:#101612; border:1px solid #697568; color:#f2f0e4; padding:8px; font:15px/1.5 system-ui,sans-serif; cursor:text }
+:is(.guide-dialog, #markerGuide) .guide-body { white-space:pre-wrap; overflow-wrap:anywhere }
+.guide-dialog [hidden] { display:none !important }
+:is(.guide-dialog, #markerGuide) img { display:block; max-width:100%; max-height:55vh; object-fit:contain; margin:5px 0 }
+:is(.guide-dialog, #markerGuide) a { color:#b4e5d4 }
+:is(.guide-dialog, #markerGuide) .spoiler { position:relative; display:inline-block; max-width:100%; vertical-align:baseline; border-radius:2px; background:#000; cursor:pointer }
+:is(.guide-dialog, #markerGuide) .spoiler:has(img) { display:block }
+:is(.guide-dialog, #markerGuide) .spoiler:not(.revealed) .spoiler-content { visibility:hidden }
+:is(.guide-dialog, #markerGuide) .spoiler.revealed { background:transparent }
+:is(.guide-dialog, #markerGuide) .spoiler > button { position:absolute; width:1px; height:1px; padding:0; border:0; overflow:hidden; clip-path:inset(50%) }
+:is(.guide-dialog, #markerGuide) .spoiler:has(> button:focus-visible) { outline:2px solid #a2dac7; outline-offset:2px }
+.guide-dialog .guide-status { margin:8px 0; color:#e1c798; font-size:13px }
+:is(.guide-dialog, #markerGuide) :focus-visible { outline:2px solid #a2dac7; outline-offset:2px }

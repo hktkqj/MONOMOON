@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>MONOMOON · 书页图鉴</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../guides/guide.css">
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#101713; color:#eee7d4; font:15px/1.45 "Microsoft YaHei",system-ui,sans-serif }
+  main { min-height:100vh; height:100dvh; min-height:min(100dvh,300px); display:grid; grid-template-rows:auto minmax(0,1fr) auto; background:radial-gradient(ellipse at 50% 45%,#334338,#111914 72%) }
+  header,footer { display:flex; gap:12px 22px; align-items:center; flex-wrap:wrap; padding:10px clamp(12px,3vw,50px); background:#141d18; }
+  header { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); border-bottom:1px solid #495347 }
+  footer { justify-content:space-between; border-top:1px solid #495347; }
+  h1 { margin:0; font:500 clamp(16px,2vw,24px) Georgia,SimSun,serif }
+  h1 span { color:#d0bc90; font:600 .78em Georgia,serif; letter-spacing:.12em; margin-right:.6em }
+  #contentsToggle { justify-self:end }
+  .reader { position:relative; min-height:0; display:flex }
+  .reader .stage { flex:1; min-width:0 }
+  #contents { width:clamp(170px,19vw,240px); flex:none; overflow:auto; overscroll-behavior:contain; scrollbar-color:#687460 #19221c; background:#18221c; border-right:1px solid #495347; padding:10px }
+  .thumb-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+  .thumb-grid button { display:grid; gap:4px; justify-items:center; padding:5px; color:#c7cbbb; font:12px/1.5 Consolas,monospace }
+  .thumb-grid img { display:block; width:100%; height:auto; aspect-ratio:228/267; background:#cec8ad url("illustrations/single-page.png") center/100% 100%; image-rendering:pixelated }
+  .thumb-grid [aria-current="page"] { border-color:#e3cb98; box-shadow:inset 0 0 0 1px #e3cb98; color:#ffdfa6 }
+  button,select { font:inherit; color:inherit; cursor:pointer; padding:6px 11px; border:1px solid #536256; border-radius:4px; background:#222f26 }
+  button:hover:enabled,select:hover { border-color:#d7c59e }
+  button:disabled { opacity:.38; cursor:default }
+  :focus-visible { outline:2px solid #e5c98f; outline-offset:2px }
+  #title { border:1px dashed #998b70; background:#302f25; color:#e1cfaa }
+  #title[aria-pressed="true"] { background:transparent; color:#fff0cc; border-style:solid }
+  .stage { min-height:0; padding:clamp(4px,1.5vmin,20px); display:grid; overflow:hidden }
+  .sheet-space { position:relative; min-height:0; min-width:0; container-type:size; display:grid; place-items:center }
+  .book { position:relative; width:min(100cqw,calc(100cqh * 228 / 267)); aspect-ratio:228/267; perspective:1300px; background:#cec8ad; box-shadow:2px 2px #8f856c,4px 4px #554e41,0 10px 26px #080d09aa }
+  .page { display:block; width:100%; height:100%; image-rendering:pixelated; background:#cec8ad url("illustrations/single-page.png") center/100% 100% }
+  .book::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,#42391f33,transparent 3%,transparent 98%,#473a2626) }
+  .leaf { position:absolute; inset:0; transform-origin:left center; pointer-events:none; backface-visibility:hidden; z-index:1 }
+  .face { position:absolute; inset:0; overflow:hidden; touch-action:none }
+  .glimpse { position:absolute; inset:0; mask-image:var(--mask); mask-repeat:no-repeat; mask-size:45.614% 38.951%; mask-position:var(--mx) var(--my); pointer-events:none }
+  .glimpse { filter:brightness(1.1) }
+  .halo { position:absolute; width:45.614%; height:38.951%; left:var(--x); top:var(--y); transform:translate(-50%,-50%); pointer-events:none; background:radial-gradient(ellipse closest-side, rgb(var(--glow) / .32), rgb(var(--glow) / .22) 60%, transparent 100%) }
+  .face { --glow:76 164 255 }
+  .face[data-light="red"] { --glow:255 63 91 }
+  .light-point { position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%); width:16px; height:16px; background:url("moon.png") -16px 0/64px 16px; image-rendering:pixelated; pointer-events:none }
+  .face[data-light="red"] .light-point { background-position-x:-48px }
+  .glimpse[hidden] ~ :is(.halo,.light-point) { display:none }
+  [hidden] { display:none !important }
+  .turn { position:absolute; top:0; bottom:0; width:calc(50% - min(28cqw, 23.91cqh)); border:0; border-radius:0; padding:0; background:transparent; z-index:2; touch-action:manipulation }
+  #prev { left:0 }
+  #next { right:0 }
+  @media (any-pointer:fine) {
+    html, body, main *, button:disabled { cursor:url("moon-pointer.png") 12 12, none }
+    .stage[data-illuminated="true"], .stage[data-illuminated="true"] * { cursor:none }
+  }
+  .turn:disabled { pointer-events:none }
+  .turn::after { color:#f3e7cb; background:#152219cf; padding:2px 8px; border-radius:3px; opacity:0 }
+  #prev::after { content:"‹" } #next::after { content:"›" }
+  .turn:enabled:hover::after,.turn:focus-visible::after { opacity:1 }
+  .turn:focus-visible { outline-offset:-3px }
+  .modes button { padding:3px 8px; line-height:0 }
+  .moon { display:inline-block; width:32px; height:32px; background:url("moon.png") 0 0/128px 32px no-repeat; image-rendering:pixelated }
+  [data-mode="lit"] .moon { background-position-x:-32px }
+  [data-mode="red"] .moon { background-position-x:-96px }
+  .modes button[aria-pressed="true"] { box-shadow:inset 0 -2px #dfcca4 }
+  .modes,.paging { display:flex; align-items:center; gap:4px }
+  .modes button[aria-pressed="true"] { background:#35463b; border-color:#d8c59d }
+  #folio { min-width:7ch; text-align:center; color:#dfcca4; font:14px Consolas,monospace }
+  .info { text-align:center; color:#bfc7b9; font-size:13px }
+  .info a { color:#e1c999; text-underline-offset:3px }
+  #note { margin:3px 0 0; font-size:12px; max-width:48ch }
+  @media (max-width:760px) {
+    header,footer { gap:6px 10px; padding:7px 10px }
+    h1 { font-size:16px }
+    #contents { position:absolute; inset:0 auto 0 0; width:min(226px,72vw); z-index:4; box-shadow:6px 0 16px #080d0980 }
+    #title { font-size:13px }
+    .info { order:1; width:100% }
+    #note { margin-inline:auto }
+    button,select { padding:6px 8px }
+  }
+  @media (max-height:500px) and (orientation:landscape) {
+    header,footer { padding:3px 10px; gap:4px 10px }
+    header,footer,button,select { font-size:12px }
+    .info { width:auto; order:0; flex:1 }
+    .stage { padding:3px 8px }
+  }
+  @media (max-width:580px) {
+    header { column-gap:5px }
+    h1 span { display:block; font-size:11px }
+    #contentsToggle { font-size:13px }
+    #title { max-width:42vw }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span lang="en">MONOMOON</span>书页图鉴</h1>
+    <button id="title" type="button" aria-pressed="false">揭晓页名</button>
+    <button id="contentsToggle" type="button" aria-expanded="false" aria-controls="contents">书页目录</button>
+  </header>
+  <div class="reader">
+  <nav id="contents" aria-label="书页缩略图目录" hidden><div id="thumbnails" class="thumb-grid"></div></nav>
+  <section class="stage" aria-label="书页插图">
+    <div class="sheet-space">
+      <div id="book" class="book"><div id="face" class="face">
+        <img class="page" id="art" alt="" draggable="false">
+        <img class="page glimpse" id="lightArt" alt="" draggable="false" hidden>
+        <span class="halo" aria-hidden="true"></span>
+        <span class="light-point" aria-hidden="true"></span>
+      </div></div>
+      <button class="turn" id="prev" aria-label="上一页"></button>
+      <button class="turn" id="next" aria-label="下一页"></button>
+    </div>
+  </section>
+  </div>
+  <footer>
+    <div class="modes" role="group" aria-label="书页光照">
+      <button data-mode="unlit" aria-label="无光" title="关闭照明"><span class="moon"></span></button>
+      <button data-mode="lit" aria-label="月光" title="月光 · 移动照明"><span class="moon"></span></button>
+      <button data-mode="red" aria-label="红月" title="红月 · 移动照明"><span class="moon"></span></button>
+    </div>
+    <div class="info">
+      <span id="location"></span> · <a id="mapLink" href="../interactive/index.html">互动地图</a>
+      <button id="pageAnalysis" class="guide-entry">本页解析</button>
+      <p id="note" hidden></p>
+    </div>
+    <span id="folio" aria-live="polite"></span>
+  </footer>
+</main>
+<script src="catalog.js"></script>
+<script src="../interactive/markers.js"></script>
+<script src="../guides/published.js"></script>
+<script src="../guides/author.js"></script>
+<script src="../guides/guide.js"></script>
+<script>
+  const element = id => document.getElementById(id);
+  const modes = [...document.querySelectorAll('[data-mode]')];
+  const art = element('art'), book = element('book');
+  const contents = element('contents'), contentsToggle = element('contentsToggle');
+  const thumbnails = element('thumbnails'), narrowScreen = matchMedia('(max-width:760px)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let current = -1, mode = 'lit', revealed = false, leaf = null;
+  const face = element('face'), lightArt = element('lightArt');
+  let lightX = 0.5, lightY = 0.5, inside = true;
+  // A single ordered-dither mask in the original 228 × 267 page coordinate system.
+  const mask = document.createElement('canvas');
+  mask.width = mask.height = 104;
+  const maskCtx = mask.getContext('2d');
+  const bayer = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+  for (let y = 0; y < 104; y++) for (let x = 0; x < 104; x++) {
+    const coverage = (52 - Math.hypot(x - 51.5, y - 51.5)) / 14;
+    if (coverage > (bayer[y % 4][x % 4] + 0.5) / 16) maskCtx.fillRect(x,y,1,1);
+  }
+  book.style.setProperty('--mask', 'url(' + mask.toDataURL() + ')');
+
+  function placeLight() {
+    face.style.setProperty('--x', lightX * 100 + '%');
+    face.style.setProperty('--y', lightY * 100 + '%');
+    face.style.setProperty('--mx', (lightX * 228 - 52) / (228 - 104) * 100 + '%');
+    face.style.setProperty('--my', (lightY * 267 - 52) / (267 - 104) * 100 + '%');
+    lightArt.hidden = mode === 'unlit' || !inside;
+    stage.dataset.illuminated = String(!lightArt.hidden);
+  }
+  function followLight(event) {
+    const rect = book.getBoundingClientRect();
+    lightX = (event.clientX - rect.left) / rect.width;
+    lightY = (event.clientY - rect.top) / rect.height;
+    inside = lightX >= 0 && lightX <= 1 && lightY >= 0 && lightY <= 1;
+    placeLight();
+  }
+  const stage = document.querySelector('.stage');
+  stage.addEventListener('pointermove', followLight);
+  stage.addEventListener('pointerdown', followLight);
+  stage.addEventListener('pointerleave', event => {
+    if (event.pointerType === 'touch') return;
+    inside = false; placeLight();
+  });
+
+  function setContents(open) {
+    contents.hidden = !open;
+    contentsToggle.setAttribute('aria-expanded', String(open));
+    if (open) thumbnails.children[current]?.scrollIntoView({block:'nearest'});
+    else if (contents.contains(document.activeElement)) contentsToggle.focus({preventScroll:true});
+  }
+  contentsToggle.onclick = () => setContents(contents.hidden);
+  pages.forEach((page, index) => {
+    const button = document.createElement('button');
+    const preview = document.createElement('img');
+    preview.alt = '';
+    preview.loading = 'lazy';
+    preview.width = 228;
+    preview.height = 267;
+    preview.src = page.stem + '_unlit.png';
+    button.type = 'button';
+    button.append(preview, '第 ' + (index + 1) + ' 页');
+    button.onclick = () => {
+      selectPage(index);
+      if (narrowScreen.matches) setContents(false);
+    };
+    thumbnails.append(button);
+  });
+
+  function updateTitle() {
+    const page = pages[current];
+    element('title').textContent = revealed ? page.title : '揭晓页名';
+    element('title').setAttribute('aria-pressed', String(revealed));
+    element('note').textContent = revealed ? page.note || '' : '';
+    element('note').hidden = !element('note').textContent;
+    const light = modes.find(button => button.dataset.mode === mode).getAttribute('aria-label');
+    art.alt = (revealed ? page.title : '第 ' + (current + 1) + ' 页') + ' · ' + light + '插图';
+  }
+
+  function clearTurn() {
+    if (leaf) {
+      for (const animation of leaf.getAnimations()) animation.cancel();
+      leaf.remove();
+      leaf = null;
+    }
+  }
+
+  function showArt(direction = 0) {
+    clearTurn();
+    const page = pages[current];
+    const src = page.stem + '_unlit.png';
+    // Keep the old sheet on top until the new illustration has decoded.
+    if (direction && art.complete && art.naturalWidth && !reducedMotion.matches) {
+      leaf = face.cloneNode(true);
+      leaf.removeAttribute('id');
+      leaf.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      leaf.setAttribute('aria-hidden', 'true');
+      leaf.classList.add('leaf');
+      book.append(leaf);
+    }
+    art.src = src;
+    if (mode !== 'unlit') lightArt.src = page.stem + '_' + mode + '.png';
+    face.dataset.light = mode;
+    placeLight();
+    if (leaf) {
+      const sheet = leaf;
+      art.decode().then(() => {
+        if (sheet !== leaf) return;
+        const flat = {transform:'rotateY(0deg)', filter:'brightness(1)'};
+        sheet.style.transformOrigin = direction > 0 ? 'left center' : 'right center';
+        const folded = {transform:direction > 0 ? 'rotateY(-89deg)' : 'rotateY(89deg)', filter:'brightness(.58)'};
+        const animation = sheet.animate([flat, folded],
+          {duration:380, easing:'cubic-bezier(.32,.02,.2,1)', fill:'both'});
+        animation.onfinish = () => {
+          if (sheet === leaf) clearTurn();
+        };
+      }).catch(() => { if (leaf === sheet) clearTurn(); });
+    }
+    for (const button of modes) {
+      button.disabled = button.dataset.mode === 'red' && !page.red;
+      button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    }
+    updateTitle();
+  }
+
+  function selectPage(index) {
+    if (index < 0 || index >= pages.length || index === current) return;
+    const direction = current < 0 ? 0 : Math.sign(index - current);
+    thumbnails.children[current]?.removeAttribute('aria-current');
+    current = index;
+    revealed = false;
+    const page = pages[index], number = index + 1;
+    if (location.hash !== '#page=' + number) history.replaceState(null, '', '#page=' + number);
+    if (mode === 'red' && !page.red) mode = 'unlit';
+    element('folio').textContent = String(number).padStart(2, '0') + ' / ' + pages.length;
+    element('location').textContent = (page.room ? '拾取房间 (' + page.room.join(', ') + ')' : '初始持有')
+      + ' · 第 ' + Math.floor(number / 2) + ' 跨页 · ' + (number % 2 ? '右页' : '左页');
+    element('mapLink').href = '../interactive/index.html' + (page.room ? '#page=' + number : '');
+    element('mapLink').textContent = page.room ? '地图拾取点' : '地图总览';
+    const thumbnail = thumbnails.children[index];
+    thumbnail.setAttribute('aria-current', 'page');
+    if (!contents.hidden) thumbnail.scrollIntoView({block:'nearest'});
+    element('prev').disabled = index === 0;
+    element('next').disabled = number === pages.length;
+    showArt(direction);
+  }
+
+  element('title').onclick = () => { revealed = !revealed; updateTitle(); };
+  element('pageAnalysis').onclick = () => Guide.page(current + 1);
+  modes.forEach(button => button.onclick = () => {
+    mode = button.dataset.mode;
+    lightX = lightY = 0.5;
+    inside = true;
+    showArt();
+  });
+  for (const [id, step] of [['prev', -1], ['next', 1]]) {
+    const edge = element(id);
+    let press = null;
+    edge.onpointerdown = event => {
+      if (event.isPrimary && event.button === 0) press = {id:event.pointerId, x:event.clientX, y:event.clientY};
+    };
+    edge.onpointercancel = () => { press = null; };
+    edge.onpointerup = event => {
+      const tap = press && event.pointerId === press.id && Math.hypot(event.clientX-press.x, event.clientY-press.y) < 10;
+      press = null;
+      if (tap) selectPage(current + step);
+    };
+    edge.onclick = event => { if (event.detail === 0) selectPage(current + step); };
+  }
+  document.addEventListener('keydown', event => {
+    if (Guide.open) return;
+    if (event.key === 'Escape' && !contents.hidden) { setContents(false); return; }
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      selectPage(current + (event.key === 'ArrowRight' ? 1 : -1));
+    }
+  });
+  function readPageLink() {
+    const number = Number(new URLSearchParams(location.hash.slice(1)).get('page'));
+    selectPage(Number.isInteger(number) && number >= 1 && number <= pages.length ? number - 1 : 0);
+  }
+  addEventListener('hashchange', readPageLink);
+  readPageLink();
+</script>
+</body>
+</html>

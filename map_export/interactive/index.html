@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MONOMOON · 实机交互地图</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../guides/guide.css">
+<style>
+  html, body { margin:0; height:100%; background:#101014; overflow:hidden; font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; color:#e8e2d0; }
+  #map { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  #map.panning { cursor:grabbing; }
+  #map.moonfollow { cursor:none; }
+  .panel { position:fixed; background:rgba(14,14,20,.84); border:1px solid rgba(255,230,160,.22); border-radius:10px; padding:10px 14px; backdrop-filter:blur(6px); user-select:none; box-shadow:0 4px 18px rgba(0,0,0,.45); }
+  .row { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13px; flex-wrap:wrap; }
+  .switch { position:relative; display:inline-block; width:44px; height:22px; flex:none; }
+  .switch input { opacity:0; width:0; height:0; }
+  .knob { position:absolute; inset:0; background:#444; border-radius:22px; transition:.2s; cursor:pointer; }
+  .knob:before { content:""; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#ddd; border-radius:50%; transition:.2s; }
+  .switch input:checked + .knob { background:#19c9c9; box-shadow:0 0 10px #19c9c9; }
+  .switch input:checked + .knob:before { transform:translateX(22px); background:#fff; }
+  input[type=range] { width:130px; accent-color:#19c9c9; }
+  input[type=checkbox] { accent-color:#19c9c9; vertical-align:-2px; }
+  select, button { background:#222; color:#e8e2d0; border:1px solid #555; border-radius:6px; padding:2px 8px; font-size:12px; }
+  button { cursor:pointer; }
+  button:hover { border-color:#19c9c9; }
+  #status { bottom:14px; left:14px; max-width:calc(100% - 58px); font-size:12px; font-family:Consolas,monospace; pointer-events:none; }
+  #help { font-size:12px; line-height:1.7; }
+  #left { position:fixed; top:12px; left:12px; width:min(318px,calc(100vw - 24px)); max-height:calc(100dvh - 82px); box-sizing:border-box; display:flex; flex-direction:column; padding:0; overflow:hidden; background:#161b20f5; border-color:#535247 }
+  .dock-head,.dock-nav,.bulk { display:flex; align-items:center; gap:6px }
+  .dock-head { justify-content:space-between; padding:11px 14px 7px }
+  .dock-head h1 { margin:0; font:600 16px Georgia,serif; letter-spacing:.13em; color:#f1dfba }
+  .dock-nav { padding:4px 10px 9px }
+  .dock-nav button { flex:1; padding:6px; border:0; color:#b8c1bb; background:#242a2c }
+  .dock-nav button[aria-expanded="true"] { background:#354b46; color:#acede2; box-shadow:inset 0 -2px #7fceba }
+  #left button { transition:background-color .15s,color .15s }
+  #left :focus-visible { outline:2px solid #84ddc9; outline-offset:-2px }
+  .dock-pane { border-top:1px solid #40443e; padding:10px 14px; overflow:auto; overscroll-behavior:contain; scrollbar-color:#58625b transparent }
+  .dock-head a { font-size:12px }
+  .bulk { margin-bottom:6px }
+  #layerCount { flex:1; font-size:12px; color:#bbc3bb }
+  .bulk button,.layer-row>button { min-height:26px }
+  .layer-row { border-top:1px solid #ffffff10; min-height:31px }
+  @keyframes pane-in { from { opacity:.4; transform:translateY(-4px) } to { opacity:1; transform:none } }
+  @media (prefers-reduced-motion:no-preference) {
+    .dock-pane:not([hidden]),.marker-menu:not([hidden]),#bubble:not([hidden]) { animation:pane-in .17s ease-out }
+  }
+  #legend .row { margin:3px 0; gap:8px; }
+  #legend .sw { box-sizing:border-box; width:22px; height:22px; padding:3px; object-fit:contain; border-radius:50%; flex:none; background:#d6cdbd; border:1px solid #171921; image-rendering:pixelated; }
+  #legend .cnt { color:#9a9a8a; font-size:12px; margin-left:auto; font-family:Consolas,monospace; }
+  #tip { position:fixed; display:none; pointer-events:none; z-index:5; font-size:12px; line-height:1.55; padding:6px 10px; }
+  #tip b { color:#ffe6a0; }
+  kbd { background:#333; border-radius:4px; padding:0 5px; font-family:Consolas,monospace; }
+  .hint { color:#9a9a8a; font-size:12px; }
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#101014; color:#ffe6a0; font-size:14px; letter-spacing:2px; z-index:9; transition:opacity .5s; pointer-events:none; }
+  #bookLink { color:#ffe6a0; text-underline-offset:3px; }
+  .layer-row { display:flex; align-items:center }
+  .layer-row label { align-self:stretch; display:grid; place-items:center; padding-right:4px }
+  .layer-toggle { flex:1; align-self:stretch; display:flex; align-items:center; gap:8px; text-align:left; background:transparent; border:0; padding:4px; font:inherit; font-size:13px }
+  .layer-toggle:hover,.layer-toggle[aria-expanded="true"] { background:#ffffff0c }
+  .layer-toggle::after { content:"▸"; color:#a8b9b2 }
+  .layer-toggle[aria-expanded="true"]::after { content:"▾" }
+  .marker-menu { margin:3px 0 8px 22px; max-height:180px; overflow:auto; border-left:1px solid #655e49 }
+  .marker-menu button { display:block; width:100%; text-align:left; padding:5px 8px; border:0; background:transparent }
+  .marker-menu button:hover,.marker-menu button:focus-visible { background:#35342c }
+  #bubble { box-sizing:border-box; z-index:6; width:min(280px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; background:#1c1c24; user-select:text }
+  #bubble header { display:flex; justify-content:space-between; align-items:center; gap:10px; color:#ffe6a0 }
+  #bubble small { display:block; font-size:12px; margin:6px 0 3px }
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="loading">正在加载地图…</div>
+
+<div id="left" class="panel">
+<header class="dock-head"><h1>MONOMOON</h1><a id="bookLink" href="../book_pages/index.html">书页图鉴</a></header>
+<nav class="dock-nav" aria-label="地图导航">
+  <button aria-controls="legend" aria-expanded="false">标记图层</button>
+  <button aria-controls="hud" aria-expanded="false">地图视图</button>
+  <button aria-controls="help" aria-expanded="false">操作帮助</button>
+</nav>
+<section id="hud" class="dock-pane" aria-label="地图视图" hidden>
+  <div class="row">
+    <label class="switch"><input type="checkbox" id="moonToggle"><span class="knob"></span></label>
+    <label for="moonToggle">🌙 月亮照明</label><span class="hint">开启后光圈跟随鼠标；点击可钉住，再点月亮取消</span>
+  </div>
+  <div class="row"><label for="radius">照亮半径</label><input type="range" id="radius" min="0.5" max="4" step="0.25" value="1.5"><span id="radiusVal">1.5 房间</span></div>
+  <div class="row">
+    <label><input type="checkbox" id="gridToggle" checked> 房间网格</label>
+    <label><input type="checkbox" id="labelToggle" checked> 区块标签</label>
+    <label for="baseLayer">底图</label>
+    <select id="baseLayer"><option value="natural">原色（夜景）</option><option value="moon">月亮照明</option></select>
+    <button id="reset">复位视图</button>
+  </div>
+  <div class="row">
+    <label><input id="doorLines" type="checkbox"> 门传送线</label>
+    <label><input id="portalLines" type="checkbox"> 传送画连线</label>
+    <span class="hint">双箭头表示往返，单箭头指向单向出口的落点</span>
+  </div>
+</section>
+<section id="legend" class="dock-pane" aria-label="标记图层" hidden>
+  <div class="bulk"><span id="layerCount" aria-live="polite"></span><button id="layersAll">全选</button><button id="layersNone">全不选</button></div>
+  <div id="legendRows"></div>
+  <button id="addPoint" hidden>＋ 新增自定义点位</button>
+  <small id="pickStatus" role="status"></small>
+  <div class="row" style="margin-top:6px; border-top:1px solid rgba(255,230,160,.15); padding-top:6px;">
+    <label><input type="checkbox" id="markerNames" checked> 标记名称</label>
+  </div>
+</section>
+<section id="help" class="dock-pane" aria-label="操作帮助" hidden>
+  滚轮缩放 · 拖拽平移 · 双击放大<br><kbd>M</kbd> 月亮 <kbd>G</kbd> 网格 <kbd>L</kbd> 标签 <kbd>N</kbd> 标记名 <kbd>0</kbd> 复位 <kbd>+</kbd>/<kbd>−</kbd> 缩放
+</section>
+</div>
+<div id="status" class="panel"></div>
+<dialog id="pointDialog" class="guide-dialog" aria-labelledby="pointTitle">
+  <form id="pointForm">
+    <h2 id="pointTitle">新增自定义点位</h2>
+    <p id="pointPlace"></p>
+    <button type="button" id="pointMove">在地图上重新选点</button>
+    <label>名称 <input id="pointName" required maxlength="80" autocomplete="off"></label>
+    <p id="pointMessage" role="status"></p>
+    <button type="submit" id="pointSave">发布点位</button>
+    <button type="button" id="pointCancel">取消</button>
+    <button type="button" id="pointDelete" hidden>删除点位</button>
+  </form>
+</dialog>
+<div id="tip" class="panel"></div>
+<section id="bubble" class="panel" hidden role="dialog" aria-labelledby="bubbleTitle">
+  <header><strong id="bubbleTitle"></strong><button id="bubbleClose" aria-label="关闭标记气泡">×</button></header>
+  <small id="bubblePlace" class="hint"></small>
+  <div id="markerGuide"></div>
+  <button type="button" id="pointEdit" hidden>编辑点位</button>
+</section>
+
+<script src="layout.js"></script>
+<script src="markers.js"></script>
+<script src="../guides/published.js"></script>
+<script src="../guides/author.js"></script>
+<script src="../guides/guide.js"></script>
+<script>
+(() => {
+  const L = window.LAYOUT;
+  const RW = L.roomPx[0], RH = L.roomPx[1];             // z1 pixels per room (320 x 176)
+  const WORLD_W = L.roomsW * RW, WORLD_H = L.roomsH * RH;
+  const TILE = L.tile;
+  const Z0_FACTOR = L.scaleZ1 / L.scaleZ0;             // one z0 pixel = 4 z1 pixels
+  const canvas = document.getElementById('map');
+  const ctx = canvas.getContext('2d');
+  const off = document.createElement('canvas');
+  const octx = off.getContext('2d');
+  const statusEl = document.getElementById('status');
+  const loadingEl = document.getElementById('loading');
+
+  let dpr = 1, VW = innerWidth, VH = innerHeight;
+  const view = { x: WORLD_W / 2, y: WORLD_H / 2, scale: 0.1 };
+  const state = { moon: false, pinned: false, light: { x: WORLD_W / 2, y: WORLD_H / 2 }, mouse: { sx: 0, sy: 0, inside: false }, radiusRooms: 1.5, grid: true, labels: true, base: 'natural', markerNames: true };
+
+  // ------------------------------------------------------------------ tiles
+  const tiles = new Map();
+  const NTX = Math.ceil(WORLD_W / TILE), NTY = Math.ceil(WORLD_H / TILE);
+  const NTX2 = Math.ceil(WORLD_W * 2 / TILE), NTY2 = Math.ceil(WORLD_H * 2 / TILE);
+  function tileImg(layer, z, tx, ty, ntx, nty) {
+    if (tx < 0 || ty < 0 || tx >= ntx || ty >= nty) return null;
+    const key = layer + ':' + z + ':' + tx + ':' + ty;
+    let img = tiles.get(key);
+    if (!img) {
+      img = new Image();
+      img.onload = requestDraw;
+      img.src = 'tiles/' + layer + '/' + z + '/' + tx + '_' + ty + '.png';
+      tiles.set(key, img);
+    }
+    return img;
+  }
+  const z0 = {};
+  let loaded0 = 0;
+  for (const k of ['natural', 'moon']) {
+    z0[k] = new Image();
+    z0[k].onload = () => { loaded0++; requestDraw(); if (loaded0 >= 1) loadingEl.style.opacity = '0'; };
+    z0[k].src = 'tiles/' + k + '/z0.png';
+  }
+
+  let raf = 0;
+  function requestDraw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    VW = innerWidth; VH = innerHeight;
+    canvas.width = Math.round(VW * dpr); canvas.height = Math.round(VH * dpr);
+    off.width = canvas.width; off.height = canvas.height;
+    requestDraw();
+  }
+  addEventListener('resize', resize);
+
+  function applyTransform(c) {
+    c.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * (VW / 2 - view.x * view.scale), dpr * (VH / 2 - view.y * view.scale));
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  // Draws a layer with three resolution levels, each drawn with nearest-neighbour when magnified so
+  // pixels stay crisp: z0 = 1/8 overview (always), z1 = 1/2 tiles (scale >= 0.25), z2 = native tiles (scale >= 2).
+  function drawTiles(c, layer, z, ntx, nty, worldPerPx) {
+    const size = TILE * worldPerPx;                       // tile size in world (z1) pixels
+    const x0 = view.x - VW / (2 * view.scale), x1 = view.x + VW / (2 * view.scale);
+    const y0 = view.y - VH / (2 * view.scale), y1 = view.y + VH / (2 * view.scale);
+    const tx0 = Math.floor(x0 / size), tx1 = Math.floor(x1 / size);
+    const ty0 = Math.floor(y0 / size), ty1 = Math.floor(y1 / size);
+    c.imageSmoothingEnabled = view.scale * worldPerPx < 1;  // bilinear only when minifying
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const img = tileImg(layer, z, tx, ty, ntx, nty);
+      if (img && img.complete && img.naturalWidth) c.drawImage(img, tx * size, ty * size, img.naturalWidth * worldPerPx, img.naturalHeight * worldPerPx);
+    }
+  }
+  function drawLayer(c, layer) {
+    applyTransform(c);
+    const z0img = z0[layer];
+    if (z0img.complete && z0img.naturalWidth) {
+      c.imageSmoothingEnabled = view.scale * Z0_FACTOR < 1;
+      c.drawImage(z0img, 0, 0, z0img.naturalWidth * Z0_FACTOR, z0img.naturalHeight * Z0_FACTOR);
+    }
+    if (view.scale >= 0.25) drawTiles(c, layer, 'z1', NTX, NTY, 1);
+    if (view.scale >= 2) drawTiles(c, layer, 'z2', NTX2, NTY2, 0.5);
+  }
+
+  // ------------------------------------------------------------------ moon light mask (ordered-dither edge, in z1 pixels)
+  const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  let mask = { canvas: null, r: -1 };
+  function getMask(r) {
+    if (mask.r === r) return mask.canvas;
+    const s = Math.ceil(r * 2 + 2);
+    const cv = document.createElement('canvas'); cv.width = s; cv.height = s;
+    const c = cv.getContext('2d');
+    const im = c.createImageData(s, s), d = im.data, cx = s / 2, cy = s / 2;
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+      const dist = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / r;
+      const a = 1 - smoothstep(0.70, 1.0, dist);
+      const on = a > (BAYER[y & 3][x & 3] + 0.5) / 16;
+      const i = (y * s + x) * 4;
+      d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = on ? 255 : 0;
+    }
+    c.putImageData(im, 0, 0);
+    mask = { canvas: cv, r };
+    return cv;
+  }
+  // small crescent icon drawn at the light position
+  const moonIcon = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(16, 16, 13, 0, Math.PI * 2); c.fill();
+    c.globalCompositeOperation = 'destination-out';
+    c.beginPath(); c.arc(23, 12, 12, 0, Math.PI * 2); c.fill();
+    return cv;
+  })();
+
+  // ------------------------------------------------------------------ overlays
+  function worldToScreen(wx, wy) { return { sx: (wx - view.x) * view.scale + VW / 2, sy: (wy - view.y) * view.scale + VH / 2 }; }
+  function screenToWorld(sx, sy) { return { x: view.x + (sx - VW / 2) / view.scale, y: view.y + (sy - VH / 2) / view.scale }; }
+
+  const roomsByCell = new Map();
+  for (const [roomKey, [cx, cy, clusterIndex]] of Object.entries(L.roomCells)) {
+    const [rx, ry] = roomKey.split(',').map(Number);
+    roomsByCell.set(cx + ',' + cy, { rx, ry, label: L.labels[roomKey], cluster: L.clusters[clusterIndex] });
+  }
+  function roomAt(wx, wy) {
+    return roomsByCell.get(Math.floor(wx / RW) + ',' + Math.floor(wy / RH));
+  }
+
+  function drawOverlays() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 1;
+    ctx.font = '12px Consolas, "Microsoft YaHei", monospace';
+    const labelBoxes = [];
+    for (const c of L.clusters) {
+      const p = worldToScreen(c.px * RW, c.py * RH);
+      const w = c.w * RW * view.scale, h = c.h * RH * view.scale;
+      if (p.sx > VW || p.sy > VH || p.sx + w < 0 || p.sy + h < 0) continue;
+      if (state.grid && view.scale > 0.12) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.beginPath();
+        for (let i = 0; i <= c.w; i++) { const x = Math.round(p.sx + i * RW * view.scale) + 0.5; ctx.moveTo(x, p.sy); ctx.lineTo(x, p.sy + h); }
+        for (let j = 0; j <= c.h; j++) { const y = Math.round(p.sy + j * RH * view.scale) + 0.5; ctx.moveTo(p.sx, y); ctx.lineTo(p.sx + w, y); }
+        ctx.stroke();
+      }
+      if (state.labels) {
+        ctx.strokeStyle = 'rgba(255,230,160,0.55)'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(p.sx - 1, p.sy - 1, w + 2, h + 2);
+        ctx.lineWidth = 1;
+        const text = c.name + (c.name === '主大陆' ? '（原位）' : ' · 原位置 (' + c.x0 + '–' + c.x1 + ', ' + c.y0 + '–' + c.y1 + ')');
+        const tw = ctx.measureText(text).width;
+        let tx = p.sx + 6, ty = p.sy + 6;
+        // stagger labels of narrow neighbouring clusters so they don't overlap
+        while (labelBoxes.some(b => tx - 4 < b[2] && tx + tw + 4 > b[0] && ty - 4 < b[3] && ty + 16 > b[1])) ty += 20;
+        labelBoxes.push([tx - 4, ty - 4, tx + tw + 4, ty + 16]);
+        ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(tx - 4, ty - 4, tw + 8, 20);
+        ctx.fillStyle = '#ffe6a0'; ctx.fillText(text, tx, ty + 11);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ marker layers (markers.js: room index + in-room pixel offset from the running game)
+  const M = window.MARKERS;
+  const routeVisible = {door:false, portal:false};
+  function routePoint(endpoint) {
+    const cell = L.roomCells[endpoint.room.join(',')];
+    return cell && {x:cell[0] * RW + endpoint.off[0] * L.scaleZ1, y:cell[1] * RH + endpoint.off[1] * L.scaleZ1};
+  }
+  const routes = (M?.routes || []).map(route => ({
+    kind:route.kind, bidirectional:route.bidirectional, start:routePoint(route.from), end:routePoint(route.to)
+  })).filter(route => route.start && route.end);
+  function drawRoutes() {
+    if (!routeVisible.door && !routeVisible.portal) return;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 0.45;
+    for (const route of routes) {
+      if (!routeVisible[route.kind]) continue;
+      const start = worldToScreen(route.start.x, route.start.y);
+      const end = worldToScreen(route.end.x, route.end.y);
+      if (Math.max(start.sx,end.sx) < -10 || Math.min(start.sx,end.sx) > VW+10 ||
+          Math.max(start.sy,end.sy) < -10 || Math.min(start.sy,end.sy) > VH+10) continue;
+      const dx = end.sx-start.sx, dy = end.sy-start.sy, length = Math.hypot(dx,dy);
+      if (!length) continue;
+      const color = route.kind === 'door' ? '#88e2d2' : '#d8a8ff';
+      ctx.beginPath(); ctx.moveTo(start.sx,start.sy); ctx.lineTo(end.sx,end.sy);
+      ctx.setLineDash([6,5]); ctx.lineWidth=3; ctx.strokeStyle='#10131ad9'; ctx.stroke();
+      ctx.lineWidth=1.5; ctx.strokeStyle=color; ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle=color; ctx.strokeStyle='#171921';
+      const angle = Math.atan2(dy,dx);
+      drawArrow(end, angle);
+      if (route.bidirectional) drawArrow(start, angle + Math.PI);
+      else { ctx.beginPath(); ctx.arc(start.sx,start.sy,2.8,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  function drawArrow(point, angle) {
+    ctx.save(); ctx.translate(point.sx,point.sy); ctx.rotate(angle);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-8,-4); ctx.lineTo(-8,4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  const orbIcons = { '蓝': 'orb-blue', '黄': 'orb-yellow', '绿': 'orb-green', '红': 'orb-red' };
+  const CATS = (M?.categories || []).flatMap(category => category.key === 'orb'
+    ? Object.entries(orbIcons).map(([color, key]) => ({
+        key, name: color + '色光球', count: M.items.filter(item => item.k === 'orb' && item.sub === color).length
+      }))
+    : [category]);
+  const catOf = k => CATS.find(c => c.key === k) || { color: '#fff', name: k };
+  const customPoints = Guide.customPoints;
+  if (customPoints.length) CATS.push({key:'custom', name:'自定义点位', count:customPoints.length});
+  const catOn = {};
+  for (const c of CATS) catOn[c.key] = true;
+  const markers = [];
+  const footprints = new Map();
+  const footprintHit = document.createElement('canvas').getContext('2d');
+  for (const it of [...(M?.items || []), ...customPoints]) {
+    const cell = L.roomCells[it.room.join(',')];
+    if (!cell) continue;
+    const originX = cell[0] * RW, originY = cell[1] * RH;
+    const marker = { ...it, layer: it.k === 'orb' ? orbIcons[it.sub] : it.k,
+      x: originX + it.off[0] * L.scaleZ1, y: originY + it.off[1] * L.scaleZ1 };
+    markers.push(marker);
+    if (it.k === 'breakable') {
+      const [ax, ay, bx, by] = it.axes.map(value => value * L.scaleZ1 / 2);
+      const path = new Path2D();
+      for (const [px, py] of it.cells) {
+        const cx = originX + px * L.scaleZ1, cy = originY + py * L.scaleZ1;
+        path.moveTo(cx-ax-bx, cy-ay-by); path.lineTo(cx+ax-bx, cy+ay-by);
+        path.lineTo(cx+ax+bx, cy+ay+by); path.lineTo(cx-ax+bx, cy-ay+by); path.closePath();
+      }
+      footprints.set(marker, path);
+    }
+  }
+  function visibleMarkers() {
+    const out = [];
+    for (const m of markers) { if (catOn[m.layer]) out.push(m); }
+    return out;
+  }
+  const spriteImages = new Map();
+  const sceneIcons = {
+    'earth_rune_pedestal.tscn': 'earth-pedestal',
+    'knowledge_chamber_pillar.tscn': 'knowledge-pillar', 'sky_shrine.tscn': 'sky-shrine',
+    'collectable_conch.tscn': 'conch', 'collectable_instrument.tscn': 'instrument',
+    'collectable_map.tscn': 'map', 'collectable_markers.tscn': 'map-markers',
+    'big_telescope.tscn': 'telescope', 'telescope.tscn': 'telescope',
+    'shrine_entrance.tscn': 'shrine', 'shrine_floor_door.tscn': 'shrine'
+  };
+  function spriteKey(marker) {
+    if (marker.icon === 'trigger') return 'trigger';
+    if (marker.k === 'custom') return 'map-markers';
+    if (marker.k === 'orb') return orbIcons[marker.sub] || 'orb-blue';
+    if (marker.scene?.endsWith('melody_rune_fountain.tscn')) return 'fountain';
+    if (marker.k === 'puzzle' && marker.scene === 'outside_level.tscn') return 'trigger';
+    return sceneIcons[marker.scene] || marker.k;
+  }
+  function spriteImage(key) {
+    if (!spriteImages.has(key)) {
+      const image = new Image();
+      image.onload = requestDraw;
+      image.src = 'icons/' + key + '.png';
+      spriteImages.set(key, image);
+    }
+    return spriteImages.get(key);
+  }
+  function markerRadius() {
+    return view.scale < 0.2 ? 8 : view.scale < 0.6 ? 10 : 13;
+  }
+  function markerLabel(m) {
+    const displayName = Guide.displayName(m);
+    if (displayName !== m.name) return displayName;
+    switch (m.k) {
+      case 'orb': return '光球' + m.id + (m.sub ? '·' + m.sub : '');
+      case 'page': return '页' + m.id;
+      case 'trophy': return '奖杯' + (m.sub ? '·' + m.sub : m.id);
+      case 'quill': return '羽毛' + m.id;
+      case 'item': return m.name.replace('道具 · ', '');
+      case 'portal': return m.name.replace('传送门画 · ', '');
+      default: return m.name;
+    }
+  }
+  let hover = null;
+  let selectedPage = null;
+  let activeMarker = null;
+  const bubble = document.getElementById('bubble');
+  function markerName(marker) {
+    return Guide.displayName(marker) + (marker.sub ? ' · ' + marker.sub : '');
+  }
+  function openMarker(marker) {
+    activeMarker = marker;
+    bubble.hidden = !marker;
+    selectBookMarker(marker?.k === 'page' ? marker : null);
+    if (!marker) return;
+    showTip(null);
+    document.getElementById('bubbleTitle').textContent = markerName(marker);
+    document.getElementById('bubblePlace').textContent = '房间 (' + marker.room.join(', ') + ') · ' + L.labels[marker.room.join(',')];
+    Guide.marker(document.getElementById('markerGuide'), marker, markerName(marker));
+    $('pointEdit').hidden = marker.k !== 'custom' || $('addPoint').hidden;
+    positionBubble();
+  }
+  function positionBubble() {
+    if (!activeMarker) return;
+    const { sx, sy } = worldToScreen(activeMarker.x, activeMarker.y);
+    if (sx < 0 || sx > VW || sy < 0 || sy > VH) { openMarker(null); return; }
+    const left = sx + 18 + bubble.offsetWidth <= VW ? sx + 18 : sx - bubble.offsetWidth - 18;
+    bubble.style.left = clamp(left, 8, VW - bubble.offsetWidth - 8) + 'px';
+    const top = VW <= 640 ? sy + 22 : sy - bubble.offsetHeight / 2;
+    bubble.style.top = clamp(top, 8, VH - bubble.offsetHeight - 8) + 'px';
+  }
+  document.getElementById('bubbleClose').onclick = () => openMarker(null);
+  new ResizeObserver(positionBubble).observe(bubble);
+  function selectBookMarker(marker) {
+    selectedPage = marker;
+    const link = document.getElementById('bookLink');
+    link.href = '../book_pages/index.html' + (marker ? '#page=' + marker.id : '');
+    link.textContent = marker ? '阅读图鉴 · 第 ' + marker.id + ' 页' : '书页图鉴';
+    requestDraw();
+  }
+  function drawMarker(m, R, wantLabels, labelBoxes, isHover) {
+    const { sx, sy } = worldToScreen(m.x, m.y);
+    if (sx < -40 || sy < -40 || sx > VW + 40 || sy > VH + 40) return;
+    if (isHover || m === selectedPage || m === activeMarker) {
+      ctx.beginPath(); ctx.arc(sx, sy, R + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    const image = spriteImage(spriteKey(m));
+    ctx.beginPath(); ctx.arc(sx, sy, R, 0, Math.PI * 2);
+    ctx.fillStyle = '#d6cdbd'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#171921'; ctx.stroke();
+    if (image.complete && image.naturalWidth) {
+      const scale = (R * 2 - 4) / Math.max(image.naturalWidth, image.naturalHeight);
+      const width = Math.round(image.naturalWidth * scale), height = Math.round(image.naturalHeight * scale);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(image, Math.round(sx - width / 2), Math.round(sy - height / 2), width, height);
+    }
+    if ((wantLabels || isHover) && m.k !== 'checkpoint') {
+      const text = markerLabel(m);
+      const tw = ctx.measureText(text).width;
+      let tx = sx + R + 4, ty = sy - 8;
+      for (let n = 0; n < 4 && labelBoxes.some(b => tx - 2 < b[2] && tx + tw + 2 > b[0] && ty - 2 < b[3] && ty + 14 > b[1]); n++) ty += 14;
+      labelBoxes.push([tx - 2, ty - 2, tx + tw + 2, ty + 14]);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(tx - 2, ty - 2, tw + 4, 16);
+      ctx.fillStyle = '#fff'; ctx.fillText(text, tx, ty + 10);
+    }
+  }
+  function drawMarkers() {
+    if (catOn.breakable && view.scale >= 0.6) {
+      applyTransform(ctx);
+      ctx.lineWidth = 1 / view.scale;
+      ctx.strokeStyle = '#ffbc74';
+      for (const [marker, path] of footprints) {
+        ctx.fillStyle = marker === hover ? 'rgba(255,181,85,.62)' : 'rgba(255,147,51,.30)';
+        ctx.fill(path); ctx.stroke(path);
+      }
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = '12px Consolas, "Microsoft YaHei", monospace';
+    const R = markerRadius();
+    const wantLabels = state.markerNames && view.scale >= 0.6;
+    const labelBoxes = [], list = visibleMarkers();
+    for (const m of list) if (m !== hover) drawMarker(m, R, wantLabels, labelBoxes, false);
+    if (hover && list.includes(hover)) drawMarker(hover, R, true, labelBoxes, true);
+  }
+  function hitTest(sx, sy) {
+    let best = null, bd = markerRadius() + 4;
+    for (const m of visibleMarkers()) {
+      const p = worldToScreen(m.x, m.y), dd = Math.hypot(p.sx - sx, p.sy - sy);
+      if (dd < bd) { bd = dd; best = m; }
+    }
+    if (!best && catOn.breakable && view.scale >= 0.6) {
+      const world = screenToWorld(sx, sy);
+      for (const [marker, path] of footprints) {
+        if (footprintHit.isPointInPath(path, world.x, world.y)) return marker;
+      }
+    }
+    return best;
+  }
+  const tip = document.getElementById('tip');
+  function showTip(m, sx, sy) {
+    if (!m || activeMarker) { tip.style.display = 'none'; return; }
+    const cat = catOf(m.layer);
+    const area = L.labels[m.room[0] + ',' + m.room[1]] || '—';
+    tip.textContent = '';
+    const b = document.createElement('b'); b.textContent = markerName(m); tip.appendChild(b);
+    if (m.k === 'breakable') {
+      tip.appendChild(document.createTextNode(' · ' + m.cells.length + ' 格' + (m.node === 'ThornTiles' ? ' · 红月大光可点燃' : '')));
+    }
+    tip.appendChild(document.createTextNode('\n' + cat.name + (m.dark ? ' · 黑暗区域' : '') + '\n房间 (' + m.room[0] + ', ' + m.room[1] + ') · ' + area));
+    const h = document.createElement('span'); h.className = 'hint'; h.textContent = '\n' + (m.node ? m.node + ' · ' : '') + m.scene; tip.appendChild(h);
+    tip.style.whiteSpace = 'pre-line';
+    tip.style.display = 'block';
+    tip.style.left = Math.min(sx + 16, VW - tip.offsetWidth - 8) + 'px';
+    tip.style.top = Math.min(sy + 16, VH - tip.offsetHeight - 8) + 'px';
+  }
+
+  // ------------------------------------------------------------------ main draw
+  function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#101014'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawLayer(ctx, state.base);
+    if (state.moon) {
+      const r = state.radiusRooms * RW;
+      // lit layer, masked by the moon light
+      octx.setTransform(1, 0, 0, 1, 0, 0);
+      octx.clearRect(0, 0, off.width, off.height);
+      drawLayer(octx, 'moon');
+      applyTransform(octx);
+      octx.imageSmoothingEnabled = view.scale < 1;
+      const m = getMask(r);
+      octx.globalCompositeOperation = 'destination-in';
+      octx.drawImage(m, state.light.x - m.width / 2, state.light.y - m.height / 2);
+      octx.globalCompositeOperation = 'source-over';
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(off, 0, 0);
+      // aqua glow + moon icon
+      const { sx, sy } = worldToScreen(state.light.x, state.light.y);
+      const R = r * view.scale * 1.15;
+      const g = ctx.createRadialGradient(sx * dpr, sy * dpr, 0, sx * dpr, sy * dpr, Math.max(1, R * dpr));
+      g.addColorStop(0, 'rgba(110,255,255,0.20)'); g.addColorStop(1, 'rgba(110,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(moonIcon, sx * dpr - 16 * dpr, sy * dpr - 16 * dpr, 32 * dpr, 32 * dpr);
+    }
+    drawOverlays();
+    drawRoutes();
+    drawMarkers();
+    positionBubble();
+    // status
+    let info = '';
+    if (state.mouse.inside) {
+      if (hover) info = catOf(hover.layer).name + '：' + markerName(hover) + ' · 房间 (' + hover.room[0] + ', ' + hover.room[1] + ')';
+      else {
+        const w = screenToWorld(state.mouse.sx, state.mouse.sy);
+        const room = roomAt(w.x, w.y);
+        if (room) info = '房间 (' + room.rx + ', ' + room.ry + ') · ' + (room.label || '—') + ' · ' + room.cluster.name;
+        else info = '空白区域';
+      }
+    }
+    statusEl.textContent = '缩放 ' + Math.round(view.scale * 100) + '%' + (info ? ' · ' + info : '') + (state.moon ? (state.pinned ? ' · 🌙 已钉住' : ' · 🌙 跟随鼠标') : '');
+  }
+
+  // ------------------------------------------------------------------ navigation
+  function zoomAt(sx, sy, f) {
+    stopFlight();
+    let ns = clamp(view.scale * f, 0.02, 8);
+    if (ns >= 1) ns = Math.round(ns * 4) / 4;          // quarter steps when magnifying: even pixel sizes
+    const wx = view.x + (sx - VW / 2) / view.scale, wy = view.y + (sy - VH / 2) / view.scale;
+    view.scale = ns;
+    view.x = wx - (sx - VW / 2) / ns; view.y = wy - (sy - VH / 2) / ns;
+    requestDraw();
+  }
+  function fit() {
+    stopFlight();
+    view.scale = Math.min(VW / WORLD_W, VH / WORLD_H) * 0.92;
+    view.x = WORLD_W / 2; view.y = WORLD_H / 2;
+    requestDraw();
+  }
+  let flightFrame = 0;
+  let flightTarget = null;
+  function stopFlight() {
+    cancelAnimationFrame(flightFrame);
+    flightFrame = 0;
+    flightTarget = null;
+  }
+  function flyToMarker(marker, fromBook = false) {
+    stopFlight();
+    openMarker(null);
+    hover = null;
+    showTip(null);
+    const start = { ...view };
+    const scale = 1.5;
+    const started = performance.now();
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 460;
+    flightTarget = marker;
+    function advance(now) {
+      const progress = duration ? Math.min(1, (now - started) / duration) : 1;
+      const eased = progress * progress * (3 - 2 * progress);
+      view.x = start.x + (marker.x - start.x) * eased;
+      view.y = start.y + (marker.y - start.y) * eased;
+      view.scale = start.scale + (scale - start.scale) * eased;
+      if (progress < 1) flightFrame = requestAnimationFrame(advance);
+      else {
+        stopFlight();
+        if (fromBook) selectBookMarker(marker);
+        else { openMarker(marker); $('bubbleClose').focus({preventScroll:true}); }
+      }
+      requestDraw();
+    }
+    advance(started);
+  }
+  const pointers = new Map();
+  let drag = null, pinch = null, moved = false;
+  let wasMultitouch = false;
+  canvas.addEventListener('pointerdown', e => {
+    stopFlight();
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { sx: e.clientX, sy: e.clientY });
+    wasMultitouch = pointers.size > 1;
+    if (pointers.size === 1) drag = { sx: e.clientX, sy: e.clientY, x: view.x, y: view.y };
+    else if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.sx - b.sx, a.sy - b.sy), scale: view.scale }; drag = null; }
+    moved = false;
+  });
+  canvas.addEventListener('pointermove', e => {
+    state.mouse.sx = e.clientX; state.mouse.sy = e.clientY; state.mouse.inside = true;
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { sx: e.clientX, sy: e.clientY });
+    if (pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.sx - b.sx, a.sy - b.sy);
+      zoomAt((a.sx + b.sx) / 2, (a.sy + b.sy) / 2, d / pinch.d); pinch.d = d;
+      return;
+    }
+    if (drag && pointers.size === 1) {
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) { moved = true; canvas.classList.add('panning'); }
+      if (moved) { view.x = drag.x - dx / view.scale; view.y = drag.y - dy / view.scale; }
+    } else if (state.moon && !state.pinned) {
+      const w = screenToWorld(e.clientX, e.clientY); state.light.x = w.x; state.light.y = w.y;
+    }
+    // marker under the cursor (not while panning)
+    const h = (drag && moved) ? null : hitTest(e.clientX, e.clientY);
+    if (h !== hover) hover = h;
+    showTip(hover, e.clientX, e.clientY);
+    requestDraw();
+  });
+  canvas.addEventListener('pointerup', e => {
+    let tappedMarker = false;
+    if (pointers.has(e.pointerId) && drag && !moved && !wasMultitouch && e.button === 0) {
+      if (pickingPoint) {
+        tappedMarker = true;
+        choosePoint(e.clientX, e.clientY);
+      } else {
+        const marker = hitTest(e.clientX, e.clientY);
+        tappedMarker = !!marker;
+        openMarker(marker);
+      }
+    }
+    pointers.delete(e.pointerId);
+    canvas.classList.remove('panning');
+    if (pointers.size < 2) pinch = null;
+    if (drag && !moved && !wasMultitouch && !tappedMarker && state.moon) {
+      // click: toggle pin. Clicking on the moon itself releases it.
+      const { sx, sy } = worldToScreen(state.light.x, state.light.y);
+      if (state.pinned && Math.hypot(e.clientX - sx, e.clientY - sy) < 22) setPinned(false);
+      else { const w = screenToWorld(e.clientX, e.clientY); state.light.x = w.x; state.light.y = w.y; setPinned(true); }
+    }
+    if (pointers.size === 0) drag = null;
+    else if (pointers.size === 1) { const [p] = [...pointers.values()]; drag = { sx: p.sx, sy: p.sy, x: view.x, y: view.y }; }
+    requestDraw();
+  });
+  canvas.addEventListener('pointerleave', () => { state.mouse.inside = false; hover = null; showTip(null); requestDraw(); });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015))); }, { passive: false });
+  canvas.addEventListener('dblclick', e => zoomAt(e.clientX, e.clientY, 2));
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ------------------------------------------------------------------ controls
+  const $ = id => document.getElementById(id);
+  let pickingPoint = false, pendingPoint = null, publishingPoint = false;
+  Guide.canAuthor.then(available => {
+    $('addPoint').hidden = !available;
+    $('pointEdit').hidden = !available || activeMarker?.k !== 'custom';
+  });
+  function setPicking(enabled) {
+    pickingPoint = enabled;
+    canvas.style.cursor = enabled ? 'crosshair' : '';
+    $('addPoint').textContent = enabled ? '取消选点' : '＋ 新增自定义点位';
+    $('pickStatus').textContent = enabled ? '点击地图房间选择位置，Esc 取消。' : '';
+  }
+  function cancelPicking() {
+    setPicking(false);
+    if (pendingPoint) showPointForm();
+  }
+  $('addPoint').onclick = () => {
+    if (pickingPoint) return cancelPicking();
+    openMarker(null);
+    pendingPoint = null;
+    setPicking(true);
+  };
+  $('pointEdit').onclick = () => {
+    const {noteKey, name, room, off} = activeMarker;
+    pendingPoint = {id:noteKey.slice('custom/'.length), base:{name, room, off}, name, room, off};
+    showPointForm();
+  };
+  $('pointMove').onclick = () => {
+    pendingPoint.name = $('pointName').value;
+    $('pointDialog').close();
+    openMarker(null);
+    setPicking(true);
+  };
+  function choosePoint(sx, sy) {
+    const world = screenToWorld(sx, sy), room = roomAt(world.x, world.y);
+    if (!room) {
+      $('pickStatus').textContent = '此处为空白区域，请点击房间内的位置。';
+      return;
+    }
+    const coords = [room.rx, room.ry], cell = L.roomCells[coords.join(',')];
+    const off = [Math.floor((world.x - cell[0]*RW)/L.scaleZ1), Math.floor((world.y - cell[1]*RH)/L.scaleZ1)];
+    pendingPoint ??= {id:crypto.randomUUID().replaceAll('-',''), base:null, name:''};
+    pendingPoint.room = coords;
+    pendingPoint.off = off;
+    setPicking(false);
+    showPointForm();
+  }
+  function showPointForm() {
+    const {name, room, off, base} = pendingPoint;
+    $('pointTitle').textContent = base ? '编辑自定义点位' : '新增自定义点位';
+    $('pointSave').textContent = base ? '保存修改' : '发布点位';
+    $('pointDelete').hidden = !base;
+    $('pointPlace').textContent = '房间 (' + room.join(', ') + ') · 房间内 (' + off.join(', ') + ') px';
+    $('pointName').value = name;
+    $('pointMessage').textContent = '';
+    $('pointDialog').showModal(); $('pointName').focus();
+  }
+  $('pointCancel').onclick = () => $('pointDialog').close();
+  $('pointDialog').oncancel = event => { if (publishingPoint) event.preventDefault(); };
+  $('pointForm').onsubmit = event => {
+    event.preventDefault();
+    const name = $('pointName').value.trim();
+    if (!name) { $('pointMessage').textContent = '请填写点位名称。'; return; }
+    savePoint({name, room:pendingPoint.room, off:pendingPoint.off});
+  };
+  $('pointDelete').onclick = () => {
+    if (pendingPoint.base && confirm('确定删除「' + pendingPoint.base.name + '」及其已发布的攻略吗？')) savePoint(null);
+  };
+  async function savePoint(value) {
+    if (publishingPoint) return;
+    publishingPoint = true;
+    for (const control of $('pointForm').elements) control.disabled = true;
+    try {
+      const {id, base} = pendingPoint;
+      await Guide.publishPoint(id, value, base);
+      history.replaceState(null, '', value ? '#point=' + id : location.pathname + location.search);
+      location.reload();
+    } catch (error) {
+      $('pointMessage').textContent = error.message;
+    } finally {
+      publishingPoint = false;
+      for (const control of $('pointForm').elements) control.disabled = false;
+    }
+  }
+  const navButtons = document.querySelectorAll('.dock-nav button');
+  function showPane(id) {
+    for (const button of navButtons) {
+      const pane = $(button.getAttribute('aria-controls'));
+      pane.hidden = pane.id !== id;
+      button.setAttribute('aria-expanded', String(!pane.hidden));
+    }
+  }
+  for (const button of navButtons) {
+    button.onclick = () => showPane(button.getAttribute('aria-expanded') === 'true' ? null : button.getAttribute('aria-controls'));
+  }
+  showPane(VW <= 640 ? null : 'legend');
+  function setPinned(v) { state.pinned = v; canvas.classList.toggle('moonfollow', state.moon && !v); requestDraw(); }
+  function setMoon(v) { state.moon = v; $('moonToggle').checked = v; setPinned(false); requestDraw(); }
+  $('moonToggle').addEventListener('change', e => setMoon(e.target.checked));
+  $('radius').addEventListener('input', e => { state.radiusRooms = parseFloat(e.target.value); $('radiusVal').textContent = state.radiusRooms + ' 房间'; requestDraw(); });
+  $('gridToggle').addEventListener('change', e => { state.grid = e.target.checked; requestDraw(); });
+  $('labelToggle').addEventListener('change', e => { state.labels = e.target.checked; requestDraw(); });
+  $('baseLayer').addEventListener('change', e => { state.base = e.target.value; requestDraw(); });
+  $('reset').addEventListener('click', fit);
+  for (const kind of ['door', 'portal']) {
+    $(kind + 'Lines').addEventListener('change', event => { routeVisible[kind] = event.target.checked; requestDraw(); });
+  }
+  // legend = one checkbox per marker category (swatch doubles as the legend symbol colour)
+  const legendRows = $('legendRows');
+  const layerChecks = new Map();
+  function updateLayerCount() {
+    const count = CATS.filter(category => catOn[category.key]).length;
+    $('layerCount').textContent = '已显示 ' + count + ' / ' + CATS.length + ' 层';
+    $('layersNone').disabled = count === 0;
+    $('layersAll').disabled = count === CATS.length;
+  }
+  function setLayer(key, visible) {
+    catOn[key] = layerChecks.get(key).checked = visible;
+    if (!visible && flightTarget?.layer === key) stopFlight();
+    if (!visible && activeMarker?.layer === key) openMarker(null);
+    if (!visible && key === 'page') selectBookMarker(null);
+    hover = null;
+    showTip(null);
+    requestDraw();
+  }
+  function setAllLayers(visible) {
+    for (const category of CATS) setLayer(category.key, visible);
+    updateLayerCount();
+  }
+  $('layersAll').onclick = () => setAllLayers(true);
+  $('layersNone').onclick = () => setAllLayers(false);
+  for (const c of CATS) {
+    const lab = document.createElement('label');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.setAttribute('aria-label', '显示' + c.name);
+    layerChecks.set(c.key, cb);
+    cb.addEventListener('change', () => {
+      setLayer(c.key, cb.checked);
+      updateLayerCount();
+    });
+    const sw = spriteImage(spriteKey({ k: c.key })).cloneNode();
+    sw.className = 'sw'; sw.alt = '';
+    const nm = document.createElement('span'); nm.textContent = c.name;
+    const cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = String(c.count); cnt.title = '数量';
+    const row = document.createElement('div'); row.className = 'layer-row';
+    const toggle = document.createElement('button');
+    const menu = document.createElement('div');
+    menu.className = 'marker-menu'; menu.id = 'menu-' + c.key; menu.hidden = true;
+    toggle.className = 'layer-toggle'; toggle.setAttribute('aria-label', c.name);
+    toggle.setAttribute('aria-controls', menu.id); toggle.setAttribute('aria-expanded', 'false');
+    toggle.onclick = () => {
+      for (const other of legendRows.querySelectorAll('button[aria-expanded="true"]')) {
+        if (other === toggle) continue;
+        $(other.getAttribute('aria-controls')).hidden = true;
+        other.setAttribute('aria-expanded', 'false');
+      }
+      menu.hidden = !menu.hidden;
+      toggle.setAttribute('aria-expanded', String(!menu.hidden));
+    };
+    const entries = markers.filter(marker => marker.layer === c.key).sort((first, second) =>
+      markerName(first).localeCompare(markerName(second), 'zh-CN', { numeric:true }) ||
+      first.room[0] - second.room[0] || first.room[1] - second.room[1]);
+    const entryLabel = marker => markerName(marker) + ' · (' + marker.room.join(', ') + ')';
+    const labelCounts = new Map();
+    for (const marker of entries) {
+      const label = entryLabel(marker);
+      labelCounts.set(label, (labelCounts.get(label) || 0) + 1);
+    }
+    for (const marker of entries) {
+      const button = document.createElement('button');
+      const label = entryLabel(marker);
+      button.textContent = labelCounts.get(label) > 1 ? label + ' · 房间内 ' + marker.off.map(Math.round).join(', ') + ' px' : label;
+      button.onclick = () => {
+        setLayer(c.key, true); updateLayerCount();
+        menu.hidden = true; toggle.setAttribute('aria-expanded', 'false');
+        if (VW <= 640) showPane(null);
+        flyToMarker(marker);
+      };
+      menu.append(button);
+    }
+    lab.append(cb); toggle.append(sw, nm, cnt); row.append(lab, toggle); legendRows.append(row, menu);
+  }
+  if (!M) { const r = document.createElement('div'); r.className = 'hint'; r.textContent = '未找到 markers.js'; legendRows.appendChild(r); }
+  updateLayerCount();
+  $('markerNames').addEventListener('change', e => { state.markerNames = e.target.checked; requestDraw(); });
+  addEventListener('keydown', e => {
+    if ($('pointDialog').open) return;
+    if (pickingPoint && e.key === 'Escape') { e.preventDefault(); cancelPicking(); return; }
+    if (Guide.open) return;
+    if (e.key === 'Escape' && activeMarker) { openMarker(null); return; }
+    // ignore keys typed into text fields / selects; checkbox focus must not swallow the shortcuts
+    if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && !['checkbox', 'button'].includes(e.target.type))) return;
+    if (e.key.startsWith('Arrow') || e.key === 'Escape') stopFlight();
+    switch (e.key) {
+      case 'm': case 'M': setMoon(!state.moon); break;
+      case 'g': case 'G': state.grid = !state.grid; $('gridToggle').checked = state.grid; requestDraw(); break;
+      case 'l': case 'L': state.labels = !state.labels; $('labelToggle').checked = state.labels; requestDraw(); break;
+      case 'n': case 'N': state.markerNames = !state.markerNames; $('markerNames').checked = state.markerNames; requestDraw(); break;
+      case '0': fit(); break;
+      case '+': case '=': zoomAt(VW / 2, VH / 2, 1.5); break;
+      case '-': case '_': zoomAt(VW / 2, VH / 2, 1 / 1.5); break;
+      case 'ArrowLeft': view.x -= 100 / view.scale; requestDraw(); break;
+      case 'ArrowRight': view.x += 100 / view.scale; requestDraw(); break;
+      case 'ArrowUp': view.y -= 100 / view.scale; requestDraw(); break;
+      case 'ArrowDown': view.y += 100 / view.scale; requestDraw(); break;
+    }
+  });
+
+  resize();
+  fit();
+  function locateLinkedPage() {
+    stopFlight();
+    if (activeMarker) openMarker(null);
+    const params = new URLSearchParams(location.hash.slice(1));
+    const key = params.get('marker') || (params.has('point') ? 'custom/' + params.get('point') : null);
+    const linked = markers.find(item => item.noteKey === Guide.resolveMarkerKey(key));
+    if (linked) {
+      setLayer(linked.layer, true); updateLayerCount(); flyToMarker(linked); return;
+    }
+    const number = Number(params.get('page'));
+    const marker = markers.find(item => item.k === 'page' && item.id === number);
+    selectBookMarker(marker || null);
+    if (!marker) return;
+    setLayer('page', true); updateLayerCount();
+    flyToMarker(marker, true);
+  }
+  addEventListener('hashchange', locateLinkedPage);
+  addEventListener('locate-guide-marker', locateLinkedPage);
+  locateLinkedPage();
+  // debugging / automation hook (e.g. playwright): view, markers and the hit test
+  window.__monomap = { view, markers, hitTest, screenOf: (x, y) => worldToScreen(x, y) };
+})();
+</script>
+</body>
+</html>
