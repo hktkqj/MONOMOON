@@ -22,3 +22,5 @@
 :is(.guide-dialog, #markerGuide) .spoiler:has(> button:focus-visible) { outline:2px solid #a2dac7; outline-offset:2px }
 .guide-dialog .guide-status { margin:8px 0; color:#e1c798; font-size:13px }
 :is(.guide-dialog, #markerGuide) :focus-visible { outline:2px solid #a2dac7; outline-offset:2px }
+.language-picker { display:inline-flex; align-items:center; gap:4px; font-size:13px }
+.language-picker select { max-width:100%; cursor:pointer }

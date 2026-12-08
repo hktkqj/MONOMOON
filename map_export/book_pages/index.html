@@ -16,7 +16,7 @@
   footer { justify-content:space-between; border-top:1px solid #495347; }
   h1 { margin:0; font:500 clamp(16px,2vw,24px) Georgia,SimSun,serif }
   h1 span { color:#d0bc90; font:600 .78em Georgia,serif; letter-spacing:.12em; margin-right:.6em }
-  #contentsToggle { justify-self:end }
+  .book-actions { display:flex; justify-self:end; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap }
   .reader { position:relative; min-height:0; display:flex }
   .reader .stage { flex:1; min-width:0 }
   #contents { width:clamp(170px,19vw,240px); flex:none; overflow:auto; overscroll-behavior:contain; scrollbar-color:#687460 #19221c; background:#18221c; border-right:1px solid #495347; padding:10px }
@@ -86,6 +86,8 @@
   }
   @media (max-width:580px) {
     header { column-gap:5px }
+    main > header { grid-template-columns:1fr auto }
+    .book-actions { grid-column:1 / -1 }
     h1 span { display:block; font-size:11px }
     #contentsToggle { font-size:13px }
     #title { max-width:42vw }
@@ -97,7 +99,8 @@
   <header>
     <h1><span lang="en">MONOMOON</span>书页图鉴</h1>
     <button id="title" type="button" aria-pressed="false">揭晓页名</button>
-    <button id="contentsToggle" type="button" aria-expanded="false" aria-controls="contents">书页目录</button>
+    <div class="book-actions"><button id="contentsToggle" type="button" aria-expanded="false" aria-controls="contents">书页目录</button>
+      <label class="language-picker"><span aria-hidden="true">🌐</span><select id="languagePicker" aria-label="显示语言"></select></label></div>
   </header>
   <div class="reader">
   <nav id="contents" aria-label="书页缩略图目录" hidden><div id="thumbnails" class="thumb-grid"></div></nav>
@@ -270,7 +273,7 @@
     element('folio').textContent = String(number).padStart(2, '0') + ' / ' + pages.length;
     element('location').textContent = (page.room ? (Locale.english ? 'Pickup room (' : '拾取房间 (') + page.room.join(', ') + ')' : Locale.t('初始持有'))
       + (Locale.english ? ' · Spread ' + Math.floor(number / 2) + ' · ' : ' · 第 ' + Math.floor(number / 2) + ' 跨页 · ') + (number % 2 ? Locale.t('右页') : Locale.t('左页'));
-    element('mapLink').href = '../interactive/index.html' + (page.room ? '#page=' + number : '');
+    element('mapLink').href = Locale.link('../interactive/index.html' + (page.room ? '#page=' + number : ''));
     element('mapLink').textContent = page.room ? Locale.t('地图拾取点') : Locale.t('地图总览');
     const thumbnail = thumbnails.children[index];
     thumbnail.setAttribute('aria-current', 'page');
@@ -303,7 +306,7 @@
     edge.onclick = event => { if (event.detail === 0) selectPage(current + step); };
   }
   document.addEventListener('keydown', event => {
-    if (Guide.open) return;
+    if (Guide.open || event.target.tagName === 'SELECT') return;
     if (event.key === 'Escape' && !contents.hidden) { setContents(false); return; }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {

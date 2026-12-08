@@ -28,7 +28,7 @@
   #help { font-size:12px; line-height:1.7; }
   #left { position:fixed; top:12px; left:12px; width:min(318px,calc(100vw - 24px)); max-height:calc(100dvh - 82px); box-sizing:border-box; display:flex; flex-direction:column; padding:0; overflow:hidden; background:#161b20f5; border-color:#535247 }
   .dock-head,.dock-nav,.bulk { display:flex; align-items:center; gap:6px }
-  .dock-head { justify-content:space-between; padding:11px 14px 7px }
+  .dock-head { justify-content:space-between; flex-wrap:wrap; padding:11px 14px 7px }
   .dock-head h1 { margin:0; font:600 16px Georgia,serif; letter-spacing:.13em; color:#f1dfba }
   .dock-nav { padding:4px 10px 9px }
   .dock-nav button { flex:1; padding:6px; border:0; color:#b8c1bb; background:#242a2c }
@@ -73,7 +73,7 @@
 <div id="loading">正在加载地图…</div>
 
 <div id="left" class="panel">
-<header class="dock-head"><h1>MONOMOON</h1><a id="bookLink" href="../book_pages/index.html">书页图鉴</a></header>
+<header class="dock-head"><h1>MONOMOON</h1><a id="bookLink" href="../book_pages/index.html">书页图鉴</a><label class="language-picker"><span aria-hidden="true">🌐</span><select id="languagePicker" aria-label="显示语言"></select></label></header>
 <nav class="dock-nav" aria-label="地图导航">
   <button aria-controls="legend" aria-expanded="false">标记图层</button>
   <button aria-controls="hud" aria-expanded="false">地图视图</button>
@@ -422,6 +422,9 @@
   let hover = null;
   let selectedPage = null;
   let activeMarker = null;
+  document.getElementById('languagePicker').addEventListener('change', () => {
+    if (activeMarker) history.replaceState(null, '', '#' + new URLSearchParams({marker:activeMarker.noteKey}));
+  }, {capture:true});
   const bubble = document.getElementById('bubble');
   function markerName(marker) {
     return Guide.displayName(marker) + (marker.sub ? ' · ' + Locale.t(marker.sub) : '');
@@ -452,7 +455,7 @@
   function selectBookMarker(marker) {
     selectedPage = marker;
     const link = document.getElementById('bookLink');
-    link.href = '../book_pages/index.html' + (marker ? '#page=' + marker.id : '');
+    link.href = Locale.link('../book_pages/index.html' + (marker ? '#page=' + marker.id : ''));
     link.textContent = marker ? (Locale.english ? 'Read ' : '阅读图鉴 · ') + Locale.page(marker.id) : Locale.t('书页图鉴');
     requestDraw();
   }

@@ -83,7 +83,7 @@
         try { marker = markerIndex.get(resolveMarkerKey(decodeURIComponent(s.slice(5,-2)))); } catch {}
         if (marker) {
           const link = make('a', markerLabel(marker));
-          link.href = '../interactive/index.html#' + new URLSearchParams({marker:marker.noteKey});
+          link.href = Locale.link('../interactive/index.html#' + new URLSearchParams({marker:marker.noteKey}));
           link.onclick = event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             closeGuides();
@@ -97,7 +97,7 @@
       } else if (s.startsWith('[[')) {
         const page = Number(s.slice(5,-2));
         const link = make('a', Locale.english ? Locale.page(page) : '书页 · ' + Locale.page(page));
-        link.href = '../book_pages/index.html#page=' + page;
+        link.href = Locale.link('../book_pages/index.html#page=' + page);
         link.onclick = closeGuides;
         container.append(link);
       } else if (s.startsWith('![')) {

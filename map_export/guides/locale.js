@@ -1,8 +1,15 @@
 // Localize interface text only. Authored guide text is selected by field.
 const Locale = (() => {
   const preferences = navigator.languages?.length ? navigator.languages : [navigator.language];
-  const language = preferences.map(tag => tag?.toLowerCase().split('-')[0])
+  const automatic = preferences.map(tag => tag?.toLowerCase().split('-')[0])
     .find(tag => tag === 'zh' || tag === 'en') || 'en';
+  const storageKey = 'monomoon.language';
+  const modes = ['auto', 'zh', 'en'];
+  const urlMode = new URL(location.href).searchParams.get('lang');
+  let stored;
+  try { stored = localStorage.getItem(storageKey); } catch {}
+  const mode = modes.includes(urlMode) ? urlMode : modes.includes(stored) ? stored : 'auto';
+  const language = mode === 'auto' ? automatic : mode;
   const english = language === 'en';
   document.documentElement.lang = english ? 'en' : 'zh-CN';
   const translations = {
@@ -297,5 +304,28 @@ const Locale = (() => {
     }
     document.title = t(document.title);
   }
-  return {english, language, t, page, markerName, field};
+  const picker = document.getElementById('languagePicker');
+  picker.setAttribute('aria-label', english ? 'Display language' : '显示语言');
+  picker.add(new Option(english ? 'Browser default' : '跟随浏览器', 'auto'));
+  picker.add(new Option('简体中文', 'zh'));
+  picker.add(new Option('English', 'en'));
+  picker.value = mode;
+  picker.onchange = () => {
+    const next = picker.value;
+    const url = new URL(location.href);
+    try {
+      localStorage.setItem(storageKey, next);
+      url.searchParams.delete('lang');
+      if (location.protocol === 'file:') url.searchParams.set('lang', next);
+    } catch { url.searchParams.set('lang', next); }
+    if (url.href === location.href) location.reload();
+    else location.replace(url.href);
+  };
+  function link(path) {
+    if (urlMode === null && location.protocol !== 'file:') return path;
+    const url = new URL(path, location.href);
+    url.searchParams.set('lang', mode);
+    return url.href;
+  }
+  return {english, language, t, page, markerName, field, link};
 })();
