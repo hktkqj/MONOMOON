@@ -257,5 +257,113 @@ window.MONOMOON_GUIDES = {
   "marker/Items/Collectables/CollectableOrb5": {
     "hint": "结合羊和漂浮的机制到达。",
     "walkthrough": "控制好时机，使羊撞飞人物时触发漂浮机关，即可使人物到达左上角宝珠处。"
+  },
+  "marker/Items/Collectables/CollectableOrb6": {
+    "hint": "到达该宝珠的条件是：(9,8)房间的水流开关启动；通过(10,8)的水管到达下层。\n控制[[标记:Areas%2FWaterworksArea%2FWaterworksMechanisms%2FWaterworksValves%2FMainValve]] 、[[标记:Areas%2FWaterworksArea%2FWaterworksMechanisms%2FWaterworksValves%2FValveLeft]]、[[标记:Areas%2FWaterworksArea%2FWaterworksMechanisms%2FWaterworksValves%2FValveJet]] 阀门来激活。",
+    "walkthrough": "先将 (10,8)的水管激活至最低处，随后前往[[标记:Areas%2FWaterworksArea%2FWaterworksMechanisms%2FWaterworksValves%2FValveLeftDoor]] 处激活宝珠右侧升降板后，立刻返回通过 (10,8) 的水管前往下层。随后乘坐升降板到达。"
+  },
+  "point/be0a69f106da4fb7a8338bd91cbceefa": {
+    "name": "滚动起始点 #5",
+    "room": [
+      7,
+      14
+    ],
+    "off": [
+      619,
+      78
+    ]
+  },
+  "marker/Items/Collectables/CollectableOrb18": {
+    "hint": "只要速度够快，就能通过气流到达另一侧。",
+    "walkthrough": "从[[标记:custom%2Fbe0a69f106da4fb7a8338bd91cbceefa]]开始滚动，通过气流的阻挡。"
+  },
+  "marker/Items/Collectables/CollectableOrb22": {
+    "hint": "如果还不知道如何激活红月，请先跳过该光球。",
+    "walkthrough": "激活 (6, 10)的火焰祭坛后，将红月带到红色尖刺旁点燃。此外，还需要先撞碎[[标记:Areas%2FSwampArea%2FBreakableSwamp%40-142%2C26]]处的易碎墙壁"
+  },
+  "marker/Items/Collectables/CollectableOrb28": {
+    "hint": "需要将生物送到升降板上，思考有什么办法能够将其弹到上面。",
+    "walkthrough": "出发前先将升降板降到最低，然后从 [[标记:custom%2F9538e4e1a56c4bd8bf4d3396ff72785c]] 出发，滚动撞到生物会将其弹到最低位置的升降板上"
+  },
+  "point/9538e4e1a56c4bd8bf4d3396ff72785c": {
+    "name": "滚动起始点 #6",
+    "room": [
+      22,
+      7
+    ],
+    "off": [
+      368,
+      75
+    ]
+  },
+  "marker/Items/Collectables/CollectableOrb16": {
+    "hint": "如果还不知道如何激活红月，请先跳过该光球。",
+    "walkthrough": "点燃红色火焰后，从[[标记:Mechanisms%2FTorchPillars%2FPillarForest]]点燃月亮，出发向下点燃[[标记:TileMaps%2FThornTiles%40513%2C-36]]。"
+  },
+  "marker/Items/Collectables/CollectableOrb12": {
+    "hint": "需要破坏[[标记:Areas%2FCatacombsArea%2FBreakableCatacombs%40336%2C49]]才能到达。已经掌握破墙的方法了吗？",
+    "walkthrough": "从 [[标记:custom%2Fd57c405f990f4b4b8421fd605dacd34f]] 出发，进入房间后立刻激活升降板使其下降，是主角一路滚到最左边的墙壁。"
+  },
+  "point/d57c405f990f4b4b8421fd605dacd34f": {
+    "name": "滚动起始点 #7",
+    "room": [
+      25,
+      9
+    ],
+    "off": [
+      426,
+      264
+    ]
+  },
+  "marker/Items/Collectables/CollectableOrb15": {
+    "hint": "需要从 (27, 14) 房间的隐藏墙壁进入。",
+    "walkthrough": "将蚯蚓吸引到下方，使其在下方入口偏右的位置竖立。从左侧斜坡开始滚动，撞到竖立的蚯蚓会将主角弹到上方的小平台，即可到达收集品位置。"
+  },
+  "marker/Items/Collectables/CollectableOrb14": {
+    "hint": "需要利用地鼠的特性到达。",
+    "walkthrough": "分别利用下方、左侧的地鼠，将主角弹起后向右弹射即可到达平台。"
+  },
+  "point/5e3e87c6761942cc86495643a7069420": {
+    "name": "章鱼机制",
+    "room": [
+      1,
+      9
+    ],
+    "off": [
+      256,
+      199
+    ]
+  },
+  "marker/custom/5e3e87c6761942cc86495643a7069420": {
+    "hint": "章鱼被激活时，可以360°旋转，从而投掷更远距离。激活条件是什么？",
+    "walkthrough": "在章鱼前弹奏竖琴即可使其进入激活模式。"
+  },
+  "marker/Items/Collectables/CollectableOrb27": {
+    "hint": "你是否已经到达了 [[标记:custom%2F5e3e87c6761942cc86495643a7069420]] 处？",
+    "walkthrough": "利用 [[标记:custom%2F5e3e87c6761942cc86495643a7069420]] 的提示，激活章鱼可以将你抛到右侧隐藏墙壁位置。"
+  },
+  "marker/Areas/CoastArea/Underwater/Clams/ClamOrb/Bottom/Top/Open/CollectableOrb24": {
+    "hint": "可以利用什么使贝壳保持打开？",
+    "walkthrough": "乘坐潜水艇到达 (5,3) 房间的鱼钩处，将其拖到贝壳位置即可将其打开。"
+  },
+  "marker/Items/Collectables/CollectableOrb25": {
+    "hint": "需要掌握好时机才能到达更高的平台。",
+    "walkthrough": "从右边斜坡向下滚动时，掌握正确的时机使地鼠将主角弹起，即可到达收集品位置。"
+  },
+  "marker/Items/Collectables/CollectableOrb26": {
+    "hint": "按照流程激活三色水晶后，双侧开关均能激活从而打开机关门。",
+    "walkthrough": ""
+  },
+  "marker/Items/Collectables/CollectableOrb11": {
+    "hint": "需要激活三色水晶后才能到达。同时房间里还需要控制灯才能切换激活颜色。",
+    "walkthrough": "使用 (28,2) 中的机关将控制灯升到本房间内部，然后不断切换激活的颜色向高处移动。"
+  },
+  "marker/Items/Collectables/CollectableOrb23": {
+    "hint": "你是否已经到达[[标记:custom%2F5e3e87c6761942cc86495643a7069420]]？",
+    "walkthrough": "利用 [[标记:custom%2F5e3e87c6761942cc86495643a7069420]] 激活章鱼，然后从右侧斜坡向下滚动。到达章鱼范围内控制章鱼向右投掷。（通过蘑菇后尽快将上方蘑菇缩回，避免章鱼投掷时阻挡）"
+  },
+  "marker/Items/Collectables/CollectableOrb7": {
+    "hint": "升降板最低能到什么位置？如何能让自己到达？需要利用 [[书页:15]] 中的生物机制。",
+    "walkthrough": "在激活升降板机关后，向下到达池塘荷叶，通过在两片荷叶间来回跳触发鳄鱼，鳄鱼收回时会将主角弹起到升降板上。"
   }
 };

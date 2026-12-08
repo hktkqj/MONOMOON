@@ -17,6 +17,8 @@ def release_files():
     published = (ROOT / "guides/published.js").read_bytes()
     yield "guides/published.js", published
     yield ".nojekyll", b""
+    for name in ("LICENSE", "GAME_ASSETS.md"):
+        yield name, (PROJECT / name).read_bytes()
     for name in ("interactive/index.html", "book_pages/index.html"):
         html = (ROOT / name).read_text(encoding="utf8")
         if html.count(AUTHOR_SCRIPT) != 1:
