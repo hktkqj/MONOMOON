@@ -17,7 +17,7 @@
       }
     }
     const result = await response.json();
-    if (!response.ok) throw Error(result.error || '发布服务暂不可用');
+    if (!response.ok) throw Error(Locale.t(result.error) || Locale.t('发布服务暂不可用'));
     return result;
   }
   const token = getToken();
@@ -28,7 +28,7 @@
     const download = document.createElement('a');
     download.href = '/api/export';
     download.download = 'monomoon-site.zip';
-    download.textContent = '导出只读发行版（ZIP）';
+    download.textContent = Locale.t('导出只读发行版（ZIP）');
     addPoint.after(download);
   });
 })();

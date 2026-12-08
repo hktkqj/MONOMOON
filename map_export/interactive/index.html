@@ -117,7 +117,8 @@
     <h2 id="pointTitle">新增自定义点位</h2>
     <p id="pointPlace"></p>
     <button type="button" id="pointMove">在地图上重新选点</button>
-    <label>名称 <input id="pointName" required maxlength="80" autocomplete="off"></label>
+    <label>名称（中文） <input id="pointName" maxlength="80" autocomplete="off"></label>
+    <label>名称（英文） <input id="pointNameEn" maxlength="80" autocomplete="off"></label>
     <p id="pointMessage" role="status"></p>
     <button type="submit" id="pointSave">发布点位</button>
     <button type="button" id="pointCancel">取消</button>
@@ -132,6 +133,7 @@
   <button type="button" id="pointEdit" hidden>编辑点位</button>
 </section>
 
+<script src="../guides/locale.js"></script>
 <script src="layout.js"></script>
 <script src="markers.js"></script>
 <script src="../guides/published.js"></script>
@@ -285,7 +287,7 @@
         ctx.strokeStyle = 'rgba(255,230,160,0.55)'; ctx.lineWidth = 1.5;
         ctx.strokeRect(p.sx - 1, p.sy - 1, w + 2, h + 2);
         ctx.lineWidth = 1;
-        const text = c.name + (c.name === '主大陆' ? '（原位）' : ' · 原位置 (' + c.x0 + '–' + c.x1 + ', ' + c.y0 + '–' + c.y1 + ')');
+        const text = Locale.t(c.name) + (c.name === '主大陆' ? Locale.t('（原位）') : ' · ' + Locale.t('原位置') + ' (' + c.x0 + '–' + c.x1 + ', ' + c.y0 + '–' + c.y1 + ')');
         const tw = ctx.measureText(text).width;
         let tx = p.sx + 6, ty = p.sy + 6;
         // stagger labels of narrow neighbouring clusters so they don't overlap
@@ -340,12 +342,12 @@
   const orbIcons = { '蓝': 'orb-blue', '黄': 'orb-yellow', '绿': 'orb-green', '红': 'orb-red' };
   const CATS = (M?.categories || []).flatMap(category => category.key === 'orb'
     ? Object.entries(orbIcons).map(([color, key]) => ({
-        key, name: color + '色光球', count: M.items.filter(item => item.k === 'orb' && item.sub === color).length
+        key, name: Locale.t(color + '色光球'), count: M.items.filter(item => item.k === 'orb' && item.sub === color).length
       }))
-    : [category]);
+    : [{...category, name:Locale.t(category.name)}]);
   const catOf = k => CATS.find(c => c.key === k) || { color: '#fff', name: k };
   const customPoints = Guide.customPoints;
-  if (customPoints.length) CATS.push({key:'custom', name:'自定义点位', count:customPoints.length});
+  if (customPoints.length) CATS.push({key:'custom', name:Locale.t('自定义点位'), count:customPoints.length});
   const catOn = {};
   for (const c of CATS) catOn[c.key] = true;
   const markers = [];
@@ -405,11 +407,12 @@
   }
   function markerLabel(m) {
     const displayName = Guide.displayName(m);
+    if (Locale.english) return displayName;
     if (displayName !== m.name) return displayName;
     switch (m.k) {
-      case 'orb': return '光球' + m.id + (m.sub ? '·' + m.sub : '');
+      case 'orb': return Locale.t('光球') + m.id + (m.sub ? '·' + m.sub : '');
       case 'page': return '页' + m.id;
-      case 'trophy': return '奖杯' + (m.sub ? '·' + m.sub : m.id);
+      case 'trophy': return Locale.t('奖杯') + (m.sub ? '·' + m.sub : m.id);
       case 'quill': return '羽毛' + m.id;
       case 'item': return m.name.replace('道具 · ', '');
       case 'portal': return m.name.replace('传送门画 · ', '');
@@ -421,7 +424,7 @@
   let activeMarker = null;
   const bubble = document.getElementById('bubble');
   function markerName(marker) {
-    return Guide.displayName(marker) + (marker.sub ? ' · ' + marker.sub : '');
+    return Guide.displayName(marker) + (marker.sub ? ' · ' + Locale.t(marker.sub) : '');
   }
   function openMarker(marker) {
     activeMarker = marker;
@@ -430,7 +433,7 @@
     if (!marker) return;
     showTip(null);
     document.getElementById('bubbleTitle').textContent = markerName(marker);
-    document.getElementById('bubblePlace').textContent = '房间 (' + marker.room.join(', ') + ') · ' + L.labels[marker.room.join(',')];
+    document.getElementById('bubblePlace').textContent = Locale.t('房间') + ' (' + marker.room.join(', ') + ') · ' + Locale.t(L.labels[marker.room.join(',')]);
     Guide.marker(document.getElementById('markerGuide'), marker, markerName(marker));
     $('pointEdit').hidden = marker.k !== 'custom' || $('addPoint').hidden;
     positionBubble();
@@ -450,7 +453,7 @@
     selectedPage = marker;
     const link = document.getElementById('bookLink');
     link.href = '../book_pages/index.html' + (marker ? '#page=' + marker.id : '');
-    link.textContent = marker ? '阅读图鉴 · 第 ' + marker.id + ' 页' : '书页图鉴';
+    link.textContent = marker ? (Locale.english ? 'Read ' : '阅读图鉴 · ') + Locale.page(marker.id) : Locale.t('书页图鉴');
     requestDraw();
   }
   function drawMarker(m, R, wantLabels, labelBoxes, isHover) {
@@ -520,9 +523,9 @@
     tip.textContent = '';
     const b = document.createElement('b'); b.textContent = markerName(m); tip.appendChild(b);
     if (m.k === 'breakable') {
-      tip.appendChild(document.createTextNode(' · ' + m.cells.length + ' 格' + (m.node === 'ThornTiles' ? ' · 红月大光可点燃' : '')));
+      tip.appendChild(document.createTextNode(' · ' + m.cells.length + ' ' + Locale.t('格') + (m.node === 'ThornTiles' ? ' · ' + Locale.t('红月大光可点燃') : '')));
     }
-    tip.appendChild(document.createTextNode('\n' + cat.name + (m.dark ? ' · 黑暗区域' : '') + '\n房间 (' + m.room[0] + ', ' + m.room[1] + ') · ' + area));
+    tip.appendChild(document.createTextNode('\n' + cat.name + (m.dark ? ' · ' + Locale.t('黑暗区域') : '') + '\n' + Locale.t('房间') + ' (' + m.room[0] + ', ' + m.room[1] + ') · ' + Locale.t(area)));
     const h = document.createElement('span'); h.className = 'hint'; h.textContent = '\n' + (m.node ? m.node + ' · ' : '') + m.scene; tip.appendChild(h);
     tip.style.whiteSpace = 'pre-line';
     tip.style.display = 'block';
@@ -564,15 +567,15 @@
     // status
     let info = '';
     if (state.mouse.inside) {
-      if (hover) info = catOf(hover.layer).name + '：' + markerName(hover) + ' · 房间 (' + hover.room[0] + ', ' + hover.room[1] + ')';
+      if (hover) info = catOf(hover.layer).name + '：' + markerName(hover) + ' · ' + Locale.t('房间') + ' (' + hover.room[0] + ', ' + hover.room[1] + ')';
       else {
         const w = screenToWorld(state.mouse.sx, state.mouse.sy);
         const room = roomAt(w.x, w.y);
-        if (room) info = '房间 (' + room.rx + ', ' + room.ry + ') · ' + (room.label || '—') + ' · ' + room.cluster.name;
-        else info = '空白区域';
+        if (room) info = Locale.t('房间') + ' (' + room.rx + ', ' + room.ry + ') · ' + Locale.t(room.label || '—') + ' · ' + Locale.t(room.cluster.name);
+        else info = Locale.t('空白区域');
       }
     }
-    statusEl.textContent = '缩放 ' + Math.round(view.scale * 100) + '%' + (info ? ' · ' + info : '') + (state.moon ? (state.pinned ? ' · 🌙 已钉住' : ' · 🌙 跟随鼠标') : '');
+    statusEl.textContent = Locale.t('缩放') + ' ' + Math.round(view.scale * 100) + '%' + (info ? ' · ' + info : '') + (state.moon ? (state.pinned ? ' · ' + Locale.t('🌙 已钉住') : ' · ' + Locale.t('🌙 跟随鼠标')) : '');
   }
 
   // ------------------------------------------------------------------ navigation
@@ -698,8 +701,8 @@
   function setPicking(enabled) {
     pickingPoint = enabled;
     canvas.style.cursor = enabled ? 'crosshair' : '';
-    $('addPoint').textContent = enabled ? '取消选点' : '＋ 新增自定义点位';
-    $('pickStatus').textContent = enabled ? '点击地图房间选择位置，Esc 取消。' : '';
+    $('addPoint').textContent = enabled ? Locale.t('取消选点') : Locale.t('＋ 新增自定义点位');
+    $('pickStatus').textContent = enabled ? Locale.t('点击地图房间选择位置，Esc 取消。') : '';
   }
   function cancelPicking() {
     setPicking(false);
@@ -712,12 +715,13 @@
     setPicking(true);
   };
   $('pointEdit').onclick = () => {
-    const {noteKey, name, room, off} = activeMarker;
-    pendingPoint = {id:noteKey.slice('custom/'.length), base:{name, room, off}, name, room, off};
+    const {noteKey, name, nameEn, room, off} = activeMarker;
+    pendingPoint = {id:noteKey.slice('custom/'.length), base:{name, nameEn, room, off}, name, nameEn, room, off};
     showPointForm();
   };
   $('pointMove').onclick = () => {
     pendingPoint.name = $('pointName').value;
+    pendingPoint.nameEn = $('pointNameEn').value;
     $('pointDialog').close();
     openMarker(null);
     setPicking(true);
@@ -725,7 +729,7 @@
   function choosePoint(sx, sy) {
     const world = screenToWorld(sx, sy), room = roomAt(world.x, world.y);
     if (!room) {
-      $('pickStatus').textContent = '此处为空白区域，请点击房间内的位置。';
+      $('pickStatus').textContent = Locale.t('此处为空白区域，请点击房间内的位置。');
       return;
     }
     const coords = [room.rx, room.ry], cell = L.roomCells[coords.join(',')];
@@ -738,11 +742,12 @@
   }
   function showPointForm() {
     const {name, room, off, base} = pendingPoint;
-    $('pointTitle').textContent = base ? '编辑自定义点位' : '新增自定义点位';
-    $('pointSave').textContent = base ? '保存修改' : '发布点位';
+    $('pointTitle').textContent = base ? Locale.t('编辑自定义点位') : Locale.t('新增自定义点位');
+    $('pointSave').textContent = base ? Locale.t('保存修改') : Locale.t('发布点位');
     $('pointDelete').hidden = !base;
-    $('pointPlace').textContent = '房间 (' + room.join(', ') + ') · 房间内 (' + off.join(', ') + ') px';
+    $('pointPlace').textContent = Locale.t('房间') + ' (' + room.join(', ') + ') · ' + Locale.t('房间内') + ' (' + off.join(', ') + ') px';
     $('pointName').value = name;
+    $('pointNameEn').value = pendingPoint.nameEn || '';
     $('pointMessage').textContent = '';
     $('pointDialog').showModal(); $('pointName').focus();
   }
@@ -751,11 +756,12 @@
   $('pointForm').onsubmit = event => {
     event.preventDefault();
     const name = $('pointName').value.trim();
-    if (!name) { $('pointMessage').textContent = '请填写点位名称。'; return; }
-    savePoint({name, room:pendingPoint.room, off:pendingPoint.off});
+    const nameEn = $('pointNameEn').value.trim();
+    if (!name && !nameEn) { $('pointMessage').textContent = Locale.t('请填写点位名称。'); return; }
+    savePoint({name:name || nameEn, nameEn, room:pendingPoint.room, off:pendingPoint.off});
   };
   $('pointDelete').onclick = () => {
-    if (pendingPoint.base && confirm('确定删除「' + pendingPoint.base.name + '」及其已发布的攻略吗？')) savePoint(null);
+    if (pendingPoint.base && confirm(Locale.english ? 'Delete ' + Locale.field(pendingPoint.base, 'name') + ' and its published guide?' : '确定删除「' + pendingPoint.base.name + '」及其已发布的攻略吗？')) savePoint(null);
   };
   async function savePoint(value) {
     if (publishingPoint) return;
@@ -788,7 +794,7 @@
   function setPinned(v) { state.pinned = v; canvas.classList.toggle('moonfollow', state.moon && !v); requestDraw(); }
   function setMoon(v) { state.moon = v; $('moonToggle').checked = v; setPinned(false); requestDraw(); }
   $('moonToggle').addEventListener('change', e => setMoon(e.target.checked));
-  $('radius').addEventListener('input', e => { state.radiusRooms = parseFloat(e.target.value); $('radiusVal').textContent = state.radiusRooms + ' 房间'; requestDraw(); });
+  $('radius').addEventListener('input', e => { state.radiusRooms = parseFloat(e.target.value); $('radiusVal').textContent = state.radiusRooms + (Locale.english ? ' rooms' : ' 房间'); requestDraw(); });
   $('gridToggle').addEventListener('change', e => { state.grid = e.target.checked; requestDraw(); });
   $('labelToggle').addEventListener('change', e => { state.labels = e.target.checked; requestDraw(); });
   $('baseLayer').addEventListener('change', e => { state.base = e.target.value; requestDraw(); });
@@ -801,7 +807,7 @@
   const layerChecks = new Map();
   function updateLayerCount() {
     const count = CATS.filter(category => catOn[category.key]).length;
-    $('layerCount').textContent = '已显示 ' + count + ' / ' + CATS.length + ' 层';
+    $('layerCount').textContent = Locale.english ? count + ' / ' + CATS.length + ' layers shown' : '已显示 ' + count + ' / ' + CATS.length + ' 层';
     $('layersNone').disabled = count === 0;
     $('layersAll').disabled = count === CATS.length;
   }
@@ -823,7 +829,7 @@
   for (const c of CATS) {
     const lab = document.createElement('label');
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
-    cb.setAttribute('aria-label', '显示' + c.name);
+    cb.setAttribute('aria-label', (Locale.english ? 'Show ' : '显示') + c.name);
     layerChecks.set(c.key, cb);
     cb.addEventListener('change', () => {
       setLayer(c.key, cb.checked);
@@ -832,7 +838,7 @@
     const sw = spriteImage(spriteKey({ k: c.key })).cloneNode();
     sw.className = 'sw'; sw.alt = '';
     const nm = document.createElement('span'); nm.textContent = c.name;
-    const cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = String(c.count); cnt.title = '数量';
+    const cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = String(c.count); cnt.title = Locale.t('数量');
     const row = document.createElement('div'); row.className = 'layer-row';
     const toggle = document.createElement('button');
     const menu = document.createElement('div');
@@ -849,7 +855,7 @@
       toggle.setAttribute('aria-expanded', String(!menu.hidden));
     };
     const entries = markers.filter(marker => marker.layer === c.key).sort((first, second) =>
-      markerName(first).localeCompare(markerName(second), 'zh-CN', { numeric:true }) ||
+      markerName(first).localeCompare(markerName(second), Locale.language, { numeric:true }) ||
       first.room[0] - second.room[0] || first.room[1] - second.room[1]);
     const entryLabel = marker => markerName(marker) + ' · (' + marker.room.join(', ') + ')';
     const labelCounts = new Map();
@@ -860,7 +866,7 @@
     for (const marker of entries) {
       const button = document.createElement('button');
       const label = entryLabel(marker);
-      button.textContent = labelCounts.get(label) > 1 ? label + ' · 房间内 ' + marker.off.map(Math.round).join(', ') + ' px' : label;
+      button.textContent = labelCounts.get(label) > 1 ? label + ' · ' + Locale.t('房间内') + ' ' + marker.off.map(Math.round).join(', ') + ' px' : label;
       button.onclick = () => {
         setLayer(c.key, true); updateLayerCount();
         menu.hidden = true; toggle.setAttribute('aria-expanded', 'false');
@@ -871,7 +877,7 @@
     }
     lab.append(cb); toggle.append(sw, nm, cnt); row.append(lab, toggle); legendRows.append(row, menu);
   }
-  if (!M) { const r = document.createElement('div'); r.className = 'hint'; r.textContent = '未找到 markers.js'; legendRows.appendChild(r); }
+  if (!M) { const r = document.createElement('div'); r.className = 'hint'; r.textContent = Locale.t('未找到 markers.js'); legendRows.appendChild(r); }
   updateLayerCount();
   $('markerNames').addEventListener('change', e => { state.markerNames = e.target.checked; requestDraw(); });
   addEventListener('keydown', e => {

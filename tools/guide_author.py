@@ -132,12 +132,19 @@ class AuthorHandler(SimpleHTTPRequestHandler):
                             or not all(0 <= n < limit for n, limit in zip(offset, self.server.room_size))):
                         return self.reply(400, {"error": "请选择地图内的房间并填写点位名称"})
                     value = {"name": name.strip(), "room": room, "off": offset}
+                    english_name = request["value"].get("nameEn", "")
+                    if not isinstance(english_name, str) or len(english_name.strip()) > 80:
+                        return self.reply(400, {"error": "点位格式无效"})
+                    if english_name.strip():
+                        value["nameEn"] = english_name.strip()
                     if key in published and published[key] == value:
                         return self.reply(200, {"value": value})
                 else:
                     custom = key.startswith("marker/custom/") and "point/" + key.removeprefix("marker/custom/") in published
                     fields = {"hint", "walkthrough"} if custom or key in self.server.marker_keys else {"analysis"}
-                    if (not custom and key not in self.server.allowed_keys) or not isinstance(value, dict) or set(value) != fields:
+                    allowed_fields = fields | {field + "En" for field in fields}
+                    if ((not custom and key not in self.server.allowed_keys) or not isinstance(value, dict)
+                            or not fields <= set(value) <= allowed_fields):
                         return self.reply(400, {"error": "目标或内容字段无效"})
                     if not all(isinstance(body, str) and len(body) <= 60000 for body in value.values()):
                         return self.reply(400, {"error": "每栏最多 60000 字符"})

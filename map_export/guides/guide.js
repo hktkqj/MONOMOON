@@ -1,7 +1,7 @@
 (() => {
   const published = window.MONOMOON_GUIDES;
   const customPoints = Object.entries(published).filter(([key]) => key.startsWith('point/'))
-    .map(([key, point]) => ({...point, k:'custom', noteKey:'custom/'+key.slice(6), scene:'作者自定义点位'}));
+    .map(([key, point]) => ({...point, k:'custom', noteKey:'custom/'+key.slice(6), scene:Locale.t('作者自定义点位')}));
   const markerIndex = new Map([...(window.MARKERS?.items || []), ...customPoints].map(marker => [marker.noteKey, marker]));
   const aliases = new Map(Object.entries(window.MARKERS?.aliases || {}));
   const resolveMarkerKey = key => aliases.get(key) ?? key;
@@ -16,8 +16,13 @@
     numberedNames.set(marker.noteKey, marker.name + ' #' + number);
     nextNumbers.set(marker.name, number + 1);
   }
-  const displayName = marker => numberedNames.get(marker.noteKey) ?? marker.name;
-  const markerLabel = marker => displayName(marker) + (marker.sub ? ' · '+marker.sub : '') + ' (' + marker.room.join(', ') + ')';
+  const displayName = marker => {
+    const numbered = numberedNames.get(marker.noteKey);
+    const suffix = numbered ? numbered.slice(marker.name.length) : '';
+    const name = marker.k === 'custom' ? Locale.field(marker, 'name') : Locale.markerName(marker.name);
+    return name + suffix;
+  };
+  const markerLabel = marker => displayName(marker) + (marker.sub ? ' · '+Locale.t(marker.sub) : '') + ' (' + marker.room.join(', ') + ')';
   const author = window.GuideAuthor?.token ?? Promise.resolve(null);
   const post = window.GuideAuthor?.post;
   const dialog = document.createElement('dialog');
@@ -54,7 +59,7 @@
         const body = make('span');
         body.className = 'spoiler-content';
         rich(body, s.slice(2,-2), false);
-        const toggle = button('剧透内容', () => reveal(body.inert));
+        const toggle = button(Locale.t('剧透内容'), () => reveal(body.inert));
         function reveal(visible) {
           body.inert = !visible;
           mask.classList.toggle('revealed', visible);
@@ -88,10 +93,10 @@
             }
           };
           container.append(link);
-        } else container.append('（引用的标记不可用）');
+        } else container.append(Locale.t('（引用的标记不可用）'));
       } else if (s.startsWith('[[')) {
         const page = Number(s.slice(5,-2));
-        const link = make('a', '书页 · 第 ' + page + ' 页');
+        const link = make('a', Locale.english ? Locale.page(page) : '书页 · ' + Locale.page(page));
         link.href = '../book_pages/index.html#page=' + page;
         link.onclick = closeGuides;
         container.append(link);
@@ -116,17 +121,18 @@
   function reader(target, value) {
     const block = make('div');
     if (target.type === 'page') {
-      block.append(body(value.analysis || '本页尚无解析。'));
+      block.append(body(Locale.field(value, 'analysis') || Locale.t('本页尚无解析。')));
     } else {
-      block.append(make('h3','一级 · 无剧透提示'), body(value.hint || '尚无提示。'));
-      if (value.walkthrough) {
-        const open = button('查看二级攻略（含剧透）', () => {
-          if (!confirm('二级攻略会透露完整解法。确定查看吗？')) return;
-          const heading = make('h2', target.label + ' · 二级攻略');
+      block.append(make('h3',Locale.t('一级 · 无剧透提示')), body(Locale.field(value, 'hint') || Locale.t('尚无提示。')));
+      const walkthrough = Locale.field(value, 'walkthrough');
+      if (walkthrough) {
+        const open = button(Locale.t('查看二级攻略（含剧透）'), () => {
+          if (!confirm(Locale.t('二级攻略会透露完整解法。确定查看吗？'))) return;
+          const heading = make('h2', target.label + ' · ' + Locale.t('二级攻略'));
           heading.id = 'walkthrough-heading';
           const header = make('header');
-          header.append(heading, button('关闭', () => walkthroughDialog.close()));
-          walkthroughDialog.replaceChildren(header, body(value.walkthrough));
+          header.append(heading, button(Locale.t('关闭'), () => walkthroughDialog.close()));
+          walkthroughDialog.replaceChildren(header, body(walkthrough));
           walkthroughDialog.showModal();
         });
         block.append(open);
@@ -143,12 +149,12 @@
     canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
     bitmap.close();
     const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
-    if (!blob) throw Error('图片解码失败');
+    if (!blob) throw Error(Locale.t('图片解码失败'));
     return (await post('image', token, blob, 'image/png')).name;
   }
   function edit(target, token, section, status) {
-    const fields = target.type === 'page' ? [['analysis','书页解析']] :
-      [['hint','一级提示 · 只写观察线索，不透露所需能力、答案或剧情'],['walkthrough','二级攻略 · 完整流程']];
+    const fields = target.type === 'page' ? [['analysis',Locale.t('书页解析')]] :
+      [['hint',Locale.t('一级提示 · 只写观察线索，不透露所需能力、答案或剧情')],['walkthrough',Locale.t('二级攻略 · 完整流程')]];
     const draftKey = 'monomoon.guide.draft.v1/' + target.key;
     let draft;
     try { draft = JSON.parse(localStorage.getItem(draftKey)); } catch {}
@@ -162,11 +168,11 @@
       preview.replaceChildren();
       try {
         localStorage.setItem(draftKey,JSON.stringify({base,value:value()}));
-        status.textContent = '草稿已保存在此浏览器';
-      } catch { status.textContent = '草稿仅保留在当前编辑框，请在关闭前发布或复制。'; }
+        status.textContent = Locale.t('草稿已保存在此浏览器');
+      } catch { status.textContent = Locale.t('草稿仅保留在当前编辑框，请在关闭前发布或复制。'); }
     }
     section.replaceChildren(form);
-    for (const [key,label] of fields) {
+    for (const [key,label] of fields.flatMap(([field, title]) => [[field, title + ' · 中文'], [field + 'En', title + ' · English']])) {
       const input = make('textarea'), caption = make('label',label), tools = make('div');
       inputs[key] = input;
       input.id = 'guide-' + key;
@@ -178,25 +184,25 @@
         input.setRangeText(text,input.selectionStart,input.selectionEnd,'end');
         input.focus(); changed();
       }
-      const selection = () => input.value.slice(input.selectionStart,input.selectionEnd) || '文字';
+      const selection = () => input.value.slice(input.selectionStart,input.selectionEnd) || Locale.t('文字');
       const page = make('select');
-      page.setAttribute('aria-label','引用书页');
-      page.add(new Option('引用书页…',''));
-      for (let n=1;n<=30;n++) page.add(new Option('第 '+n+' 页',n));
+      page.setAttribute('aria-label',Locale.t('引用书页'));
+      page.add(new Option(Locale.t('引用书页…'),''));
+      for (let n=1;n<=30;n++) page.add(new Option(Locale.page(n),n));
       page.onchange = () => { if (page.value) insert('[[书页:'+page.value+']]'); page.value=''; };
       const picker = make('select');
-      picker.setAttribute('aria-label','引用地图标记');
-      picker.add(new Option('引用标记…',''));
-      for (const category of [...(window.MARKERS?.categories || []), {key:'custom', name:'自定义点位'}]) {
+      picker.setAttribute('aria-label',Locale.t('引用地图标记'));
+      picker.add(new Option(Locale.t('引用标记…'),''));
+      for (const category of [...(window.MARKERS?.categories || []), {key:'custom', name:Locale.t('自定义点位')}]) {
         const entries = [...markerIndex.values()].filter(marker => marker.k === category.key)
-          .sort((first, second) => markerLabel(first).localeCompare(markerLabel(second),'zh-CN',{numeric:true}));
+          .sort((first, second) => markerLabel(first).localeCompare(markerLabel(second),Locale.language,{numeric:true}));
         if (!entries.length) continue;
         const group = make('optgroup');
-        group.label = category.name;
+        group.label = Locale.t(category.name);
         entries.forEach((marker,index) => {
           let label = markerLabel(marker);
           if ([entries[index-1],entries[index+1]].some(other => other && markerLabel(other) === label)) {
-            label += ' · 房间内 '+marker.off.map(Math.round).join(', ')+' px';
+            label += ' · '+Locale.t('房间内')+' '+marker.off.map(Math.round).join(', ')+' px';
           }
           group.append(new Option(label,marker.noteKey));
         });
@@ -214,14 +220,14 @@
         try {
           const name = await upload(file.files[0],token);
           insert('![插图](images/'+name+')');
-        } catch (e) { status.textContent='添加图片失败：'+e.message; }
+        } catch (e) { status.textContent=Locale.t('添加图片失败：')+e.message; }
         finally { form.disabled=false; file.value=''; }
       };
-      tools.append(button('加粗',()=>insert('**'+selection()+'**')),button('剧透遮罩',()=>insert('||'+selection()+'||')),
-        button('插入图片',()=>file.click()),file,page,picker);
+      tools.append(button(Locale.t('加粗'),()=>insert('**'+selection()+'**')),button(Locale.t('剧透遮罩'),()=>insert('||'+selection()+'||')),
+        button(Locale.t('插入图片'),()=>file.click()),file,page,picker);
       form.append(caption,tools,input);
     }
-    const publish = button('发布',async()=>{
+    const publish = button(Locale.t('发布'),async()=>{
       form.disabled=true;
       try {
         const result = await post('publish',token,JSON.stringify({key:target.key,base,value:value()}),'application/json');
@@ -232,13 +238,13 @@
       } catch (e) { status.textContent=e.message; }
       finally { form.disabled=false; }
     });
-    form.append(button('预览',()=>preview.replaceChildren(reader(target,value()))),publish,
-      button('放弃草稿',()=>{
-        if (!confirm('放弃此条目的本机草稿？')) return;
+    form.append(button(Locale.t('预览'),()=>preview.replaceChildren(reader(target,value()))),publish,
+      button(Locale.t('放弃草稿'),()=>{
+        if (!confirm(Locale.t('放弃此条目的本机草稿？'))) return;
         try { localStorage.removeItem(draftKey); } catch {}
         finishEditing(target);
       }),preview);
-    status.textContent = draft ? '已恢复本机草稿' : '发布后读者可见。发布空白内容可撤下本条。';
+    status.textContent = draft ? Locale.t('已恢复本机草稿') : Locale.t('发布后读者可见。发布空白内容可撤下本条。');
   }
   function finishEditing(target) {
     if (target.content) {
@@ -252,14 +258,14 @@
     const content = target.content;
     content.append(reader(target, published[target.key] || {}));
     author.then(token => {
-      if (token && content.isConnected) content.append(button('编辑并发布', () => show(target, token)));
+      if (token && content.isConnected) content.append(button(Locale.t('编辑并发布'), () => show(target, token)));
     });
   }
   function show(target, editToken) {
     const heading = make('h2',target.label);
     heading.id='guide-heading';
     const header = make('header');
-    header.append(heading,button('关闭',()=>dialog.close()));
+    header.append(heading,button(Locale.t('关闭'),()=>dialog.close()));
     const section = make('section'), status = make('div');
     status.className='guide-status'; status.setAttribute('role','status');
     if (editToken) edit(target,editToken,section,status);
@@ -267,7 +273,7 @@
     dialog.replaceChildren(header,section,status);
     if (!dialog.open) dialog.showModal();
     author.then(token=>{
-      if (!editToken && token && section.isConnected) section.append(button('编辑并发布',()=>edit(target,token,section,status)));
+      if (!editToken && token && section.isConnected) section.append(button(Locale.t('编辑并发布'),()=>edit(target,token,section,status)));
     });
   }
   window.Guide = {
@@ -277,7 +283,7 @@
     canAuthor: author.then(Boolean),
     async publishPoint(id, value, base = null) {
       const token = await author;
-      if (!token) throw Error('请通过本机作者入口发布');
+      if (!token) throw Error(Locale.t('请通过本机作者入口发布'));
       const guideBase = value === null ? published['marker/custom/'+id] ?? null : undefined;
       return post('point', token, JSON.stringify({key:'point/'+id, value, base, guideBase}), 'application/json');
     },
@@ -286,7 +292,7 @@
       container.replaceChildren(content);
       renderMarker({type:'marker',key:'marker/'+marker.noteKey,label,content});
     },
-    page(number) { show({type:'page',key:'page/'+number,label:'第 '+number+' 页解析'}); },
+    page(number) { show({type:'page',key:'page/'+number,label:Locale.page(number) + (Locale.english ? ' notes' : '解析')}); },
     get open() { return dialog.open || walkthroughDialog.open; }
   };
   function closeGuides() {

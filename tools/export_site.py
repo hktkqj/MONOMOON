@@ -25,7 +25,7 @@ def release_files():
             raise ValueError(f"{name} 的作者脚本入口与发行配置不一致")
         yield name, html.replace(AUTHOR_SCRIPT, "").encode()
     names = [
-        "index.html", "guides/guide.css", "guides/guide.js",
+        "index.html", "guides/guide.css", "guides/guide.js", "guides/locale.js",
         "interactive/layout.js", "interactive/markers.js",
         "book_pages/catalog.js", "book_pages/illustrations/single-page.png",
     ]
