@@ -13,44 +13,91 @@
   #map.moonfollow { cursor:none; }
   .panel { position:fixed; background:rgba(14,14,20,.84); border:1px solid rgba(255,230,160,.22); border-radius:10px; padding:10px 14px; backdrop-filter:blur(6px); user-select:none; box-shadow:0 4px 18px rgba(0,0,0,.45); }
   .row { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13px; flex-wrap:wrap; }
-  .switch { position:relative; display:inline-block; width:44px; height:22px; flex:none; }
-  .switch input { opacity:0; width:0; height:0; }
-  .knob { position:absolute; inset:0; background:#444; border-radius:22px; transition:.2s; cursor:pointer; }
-  .knob:before { content:""; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#ddd; border-radius:50%; transition:.2s; }
-  .switch input:checked + .knob { background:#19c9c9; box-shadow:0 0 10px #19c9c9; }
-  .switch input:checked + .knob:before { transform:translateX(22px); background:#fff; }
-  input[type=range] { width:130px; accent-color:#19c9c9; }
-  input[type=checkbox] { accent-color:#19c9c9; vertical-align:-2px; }
-  select, button { background:#222; color:#e8e2d0; border:1px solid #555; border-radius:6px; padding:2px 8px; font-size:12px; }
-  button { cursor:pointer; }
-  button:hover { border-color:#19c9c9; }
+  .switch { position:relative; display:inline-block; width:38px; height:22px; flex:none; }
+  .switch input { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
+  .knob { position:absolute; inset:0; background:linear-gradient(#343d39,#252e2b); border:1px solid #5a6861; border-radius:22px; transition:.2s; cursor:pointer; pointer-events:none }
+  .knob:before { content:""; position:absolute; width:14px; height:14px; left:3px; top:3px; background:linear-gradient(#f4f0e8,#d3d9d1); border-radius:50%; box-shadow:0 1px 3px #0008; transition:.2s; }
+  .switch input:checked + .knob { background:linear-gradient(#6dc2aa,#4ba58f); border-color:#87cdb7; }
+  .switch input:checked + .knob:before { transform:translateX(16px); background:#fff7dc; }
+  .switch input:focus-visible + .knob { outline:2px solid #84ddc9; outline-offset:2px }
+  .moon-controls { display:flex; align-items:center; gap:7px; margin-bottom:7px; font-size:12px; white-space:nowrap }
+  .moon-controls label { display:inline-flex; align-items:center; gap:4px; cursor:pointer }
+  #radiusVal { min-width:3ch; text-align:right; font-variant-numeric:tabular-nums }
+  input[type=checkbox] {
+    appearance:none; display:inline-grid; place-content:center; box-sizing:border-box;
+    flex:none; width:16px; height:16px; margin:0;
+    border:1px solid #708078; border-radius:5px;
+    background:linear-gradient(145deg,#2a3530,#202925); box-shadow:inset 0 1px #ffffff10;
+    transition:background .15s,border-color .15s,box-shadow .15s; cursor:pointer;
+  }
+  input[type=checkbox]::before { content:""; width:8px; height:5px; border-left:2px solid #173129; border-bottom:2px solid #173129; transform:translateY(-1px) rotate(-45deg); opacity:0 }
+  input[type=checkbox]:checked { border-color:#9bd4bc; background:linear-gradient(145deg,#9bdbbd,#68b59d); box-shadow:0 0 7px #6bc2a14a,inset 0 1px #ffffff80 }
+  input[type=checkbox]:checked::before { opacity:1 }
+  input[type=checkbox]:hover { border-color:#b7cdbf }
+  input[type=checkbox]:focus-visible { outline:2px solid #84ddc9; outline-offset:2px }
+  select,button { color:#eee9dc; border:1px solid #59675f; border-radius:8px; font:inherit; font-size:12px; transition:background .15s,border-color .15s,box-shadow .15s,transform .15s }
+  select {
+    appearance:none; min-height:30px; padding:4px 29px 4px 10px; background-color:#242e2a;
+    background-image:linear-gradient(45deg,transparent 43%,#c3d1c7 44% 60%,transparent 61%),linear-gradient(-45deg,transparent 43%,#c3d1c7 44% 60%,transparent 61%);
+    background-position:right 15px center,right 10px center; background-size:5px 6px; background-repeat:no-repeat;
+  }
+  select option { color:#eee9dc; background:#202a26 }
+  @supports (appearance:base-select) and selector(::picker(select)) {
+    #left select,#left select::picker(select) { appearance:base-select }
+    #left select { padding-right:10px; background-image:none }
+    #left select::picker-icon { color:#c3d1c7 }
+    #left select::picker(select) { margin-block:4px; padding:4px; border:1px solid #64766b; border-radius:8px; background:#202a26; box-shadow:0 8px 22px #0008 }
+    #left select option { padding:5px 8px; border-radius:5px }
+    #left select option:is(:checked,:focus-visible,:hover) { background:#35483e }
+  }
+  button { min-height:30px; padding:5px 10px; background:linear-gradient(145deg,#303b36,#242e2a); box-shadow:inset 0 1px #ffffff0b,0 1px 2px #0004; cursor:pointer }
+  select:hover,button:hover:enabled { border-color:#91b5a2; background-color:#33423a }
+  select:focus-visible,button:focus-visible { outline:2px solid #84ddc9; outline-offset:2px; box-shadow:0 0 0 3px #84ddc926 }
+  button:active:enabled { transform:translateY(1px); box-shadow:inset 0 1px 3px #0006 }
+  button:disabled { opacity:.52; cursor:default }
+  #radius { appearance:none; flex:1; min-width:24px; width:auto; height:8px; margin:0; border:1px solid #697870; border-radius:10px; background:linear-gradient(90deg,#617c70,#38443e); box-shadow:inset 0 1px 2px #0008; cursor:pointer }
+  #radius::-webkit-slider-thumb { appearance:none; width:19px; height:19px; border:2px solid #e6e2cf; border-radius:50%; background:linear-gradient(145deg,#f4e4ae,#a9d6bb); box-shadow:0 2px 5px #0009; }
+  #radius::-moz-range-thumb { width:15px; height:15px; border:2px solid #e6e2cf; border-radius:50%; background:linear-gradient(145deg,#f4e4ae,#a9d6bb); box-shadow:0 2px 5px #0009; }
+  #radius:focus-visible { outline:2px solid #84ddc9; outline-offset:3px }
+  #baseLayer { min-width:122px }
   #status { bottom:14px; left:14px; max-width:calc(100% - 58px); font-size:12px; font-family:Consolas,monospace; pointer-events:none; }
-  #help { font-size:12px; line-height:1.7; }
-  #left { position:fixed; top:12px; left:12px; width:min(318px,calc(100vw - 24px)); max-height:calc(100dvh - 82px); box-sizing:border-box; display:flex; flex-direction:column; padding:0; overflow:hidden; background:#161b20f5; border-color:#535247 }
-  .dock-nav,.bulk { display:flex; align-items:center; gap:6px }
+  #left { top:6px; left:12px; width:min(318px,calc(100vw - 24px)); max-height:calc(100dvh - 12px); box-sizing:border-box; display:flex; flex-direction:column; padding:0; overflow:hidden; background:#161b20f5; border-color:#535247 }
+  .bulk { display:flex; align-items:center; gap:6px }
   .dock-head { display:grid; grid-template-areas:"title book" "language book"; grid-template-columns:1fr auto; align-items:center; gap:5px 10px; padding:11px 14px 7px }
   .dock-head h1 { grid-area:title; margin:0; font:600 16px Georgia,serif; letter-spacing:.13em; color:#f1dfba }
   .dock-head .language-picker { grid-area:language; justify-self:start }
-  .dock-nav { padding:4px 10px 9px }
-  .dock-nav button { flex:1; padding:6px; border:0; color:#b8c1bb; background:#242a2c }
-  .dock-nav button[aria-expanded="true"] { background:#354b46; color:#acede2; box-shadow:inset 0 -2px #7fceba }
-  #left button { transition:background-color .15s,color .15s }
+  #sidebarToggle { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:none; margin:2px 10px 5px; padding:4px 9px; border-color:#40514a; background:#242e2b; color:#d3ddd4 }
+  #sidebarToggle:hover { background:#354b46 }
+  #sidebarToggle::after { content:""; width:6px; height:6px; margin-inline-end:2px; border:solid currentColor; border-width:0 1px 1px 0; transform:translateY(-2px) rotate(45deg) }
+  #sidebarToggle[aria-expanded="true"]::after { transform:translateY(2px) rotate(225deg) }
+  #sidebarControls { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-color:#58625b transparent }
+  #left button { transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s,transform .15s }
   #left :focus-visible { outline:2px solid #84ddc9; outline-offset:-2px }
-  .dock-pane { border-top:1px solid #40443e; padding:10px 14px; overflow:auto; overscroll-behavior:contain; scrollbar-color:#58625b transparent }
+  .dock-section { border-top:1px solid #40443e; padding:6px 12px }
+  .dock-section h2 { margin:0 0 4px; color:#f1dfba; font-size:13px; font-weight:600 }
+  .view-options { gap:16px }
+  .view-options label { display:inline-flex; align-items:center; gap:6px; cursor:pointer }
   .bulk { margin-bottom:6px }
   #layerCount { flex:1; font-size:12px; color:#bbc3bb }
-  .bulk button,.layer-row>button { min-height:26px }
-  .layer-row { border-top:1px solid #ffffff10; min-height:31px }
+  .bulk button { min-height:28px }
+  .layer-row { border-top:1px solid #ffffff0c; min-height:32px }
   @keyframes pane-in { from { opacity:.4; transform:translateY(-4px) } to { opacity:1; transform:none } }
   @media (prefers-reduced-motion:no-preference) {
-    .dock-pane:not([hidden]),.marker-menu:not([hidden]),#bubble:not([hidden]) { animation:pane-in .17s ease-out }
+    .marker-menu:not([hidden]),#bubble:not([hidden]) { animation:pane-in .17s ease-out }
   }
-  #legend .row { margin:3px 0; gap:8px; }
   #legend .sw { box-sizing:border-box; width:22px; height:22px; padding:3px; object-fit:contain; border-radius:50%; flex:none; background:#d6cdbd; border:1px solid #171921; image-rendering:pixelated; }
   #legend .cnt { color:#9a9a8a; font-size:12px; margin-left:auto; font-family:Consolas,monospace; }
   #tip { position:fixed; display:none; pointer-events:none; z-index:5; font-size:12px; line-height:1.55; padding:6px 10px; }
   #tip b { color:#ffe6a0; }
   kbd { background:#333; border-radius:4px; padding:0 5px; font-family:Consolas,monospace; }
+  #helpDock { position:fixed; right:14px; bottom:14px; z-index:5 }
+  #helpToggle { display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid #796d52; border-radius:50%; background:#242e2b; color:#f1dfba; font:bold 20px/1 Georgia,serif; box-shadow:0 4px 12px #0006 }
+  #helpToggle:is(:hover,:focus-visible,[aria-expanded="true"]) { border-color:#e3c58c; background:#354b46; color:#fff3ce }
+  #helpToggle:focus-visible { outline:2px solid #84ddc9; outline-offset:2px }
+  #help { position:absolute; right:0; bottom:100%; box-sizing:border-box; width:min(290px,calc(100vw - 28px)); font-size:12px; line-height:1.7; background:#161b20 }
+  #help h2 { margin:0; color:#f1dfba; font-size:14px }
+  #help p { margin:6px 0 8px }
+  .help-keys { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; padding:0; margin:0; list-style:none }
   .hint { color:#9a9a8a; font-size:12px; }
   #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#101014; color:#ffe6a0; font-size:14px; letter-spacing:2px; z-index:9; transition:opacity .5s; pointer-events:none; }
   #bookLink {
@@ -75,18 +122,31 @@
     .dock-head { display:flex; flex-wrap:wrap }
   }
   .layer-row { display:flex; align-items:center }
-  .layer-row label { align-self:stretch; display:grid; place-items:center; padding-right:4px }
-  .layer-toggle { flex:1; align-self:stretch; display:flex; align-items:center; gap:8px; text-align:left; background:transparent; border:0; padding:4px; font:inherit; font-size:13px }
+  .layer-row label { align-self:stretch; display:grid; place-items:center; padding-right:6px }
+  .layer-toggle { flex:1; align-self:stretch; display:flex; align-items:center; gap:9px; text-align:left; background:transparent; border:0; border-radius:6px; padding:4px 6px; font:inherit; font-size:13px; box-shadow:none }
+  @media (max-height:850px) {
+    .layer-row,.layer-toggle { min-height:28px }
+    .layer-toggle { padding-block:2px }
+  }
   .layer-toggle:hover,.layer-toggle[aria-expanded="true"] { background:#ffffff0c }
   .layer-toggle::after { content:"▸"; color:#a8b9b2 }
-  .layer-toggle[aria-expanded="true"]::after { content:"▾" }
-  .marker-menu { margin:3px 0 8px 22px; max-height:180px; overflow:auto; border-left:1px solid #655e49 }
-  .marker-menu button { display:block; width:100%; text-align:left; padding:5px 8px; border:0; background:transparent }
-  .marker-menu button:hover,.marker-menu button:focus-visible { background:#35342c }
-  #markerSearch { box-sizing:border-box; width:100%; padding:7px 9px; margin-bottom:7px; border:1px solid #59625c; border-radius:5px; color:#eee8d7; background:#101612; font:inherit; font-size:13px }
+  .layer-toggle[aria-expanded="true"]::after { color:#c6d5c9 }
+  .layer-submenu { position:fixed; z-index:8; box-sizing:border-box; width:min(280px,calc(100vw - 16px)); max-height:min(520px,calc(100dvh - 16px)); overflow:auto; overscroll-behavior:contain; margin:0; padding:7px; border:1px solid #64766b; border-radius:10px; background:linear-gradient(150deg,#202a26f5,#151c1af7); box-shadow:0 16px 42px #000a,inset 0 1px #ffffff0c; backdrop-filter:blur(12px); scrollbar-color:#667a6c #202925 }
+  .submenu-heading { position:sticky; top:-7px; z-index:1; display:flex; justify-content:space-between; align-items:center; gap:8px; margin:-7px -7px 5px; padding:7px 8px; border-bottom:1px solid #68786c62; border-radius:9px 9px 0 0; background:#202a26f5; color:#f1dfba; font-size:12px; font-weight:600; backdrop-filter:blur(12px) }
+  .submenu-close { flex:none; min-width:28px; min-height:28px; padding:2px 7px; border-radius:7px; font-size:15px }
+  .layer-submenu button:not(.submenu-close) { display:block; width:100%; min-height:32px; text-align:left; padding:6px 9px; border:0; border-radius:6px; background:transparent; box-shadow:none; font-size:12px; white-space:normal; overflow-wrap:anywhere; line-height:1.4 }
+  .layer-submenu button:not(.submenu-close):hover,.layer-submenu button:not(.submenu-close):focus-visible { background:#ffffff12 }
+  .layer-toggle .layer-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  #addPoint:not([hidden]),#legend a[download] { margin:6px 5px 0 0 }
+  #legend a[download] { display:inline-block; padding:6px 9px; border:1px solid #59675f; border-radius:8px; background:#29352f; color:#cbe0d2; font-size:12px; text-decoration:none }
+  #legend a[download]:hover { border-color:#91b5a2; background:#33423a }
+  #markerSearch { appearance:none; box-sizing:border-box; width:100%; min-height:36px; padding:5px 10px; margin-bottom:4px; border:1px solid #59625c; border-radius:8px; color:#eee8d7; background:#101612; box-shadow:inset 0 1px 3px #0007,0 1px #ffffff08; font:inherit; font-size:13px }
   #markerSearch::placeholder { color:#b3b8ad }
-  #searchCount:not(:empty) { display:block; margin:2px 0 6px; font-size:12px; color:#bbc3bb }
-  #searchResults { margin:0 0 6px; max-height:40vh }
+  #markerSearch:focus-visible { border-color:#88b7a0; outline:2px solid #84ddc9; outline-offset:1px }
+  #searchCount:not(:empty) { display:block; margin:1px 0 3px; font-size:12px; color:#bbc3bb }
+  #searchResults { margin:0 0 6px; max-height:40vh; overflow:auto; border-left:1px solid #667a6c; border-radius:0 6px 6px 0 }
+  #searchResults button { display:block; width:100%; min-height:34px; padding:5px 8px; text-align:left; border:0; border-radius:6px; background:transparent; box-shadow:none }
+  #searchResults button:hover,#searchResults button:focus-visible { background:#ffffff12 }
   #searchResults small { display:block; color:#b2b9b2 }
   #bubble { box-sizing:border-box; z-index:6; width:min(280px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; background:#1c1c24; user-select:text }
   #bubble header { display:flex; justify-content:space-between; align-items:center; gap:10px; color:#ffe6a0 }
@@ -103,31 +163,28 @@
   <a id="bookLink" href="../book_pages/index.html">书页图鉴</a>
   <label class="language-picker"><span aria-hidden="true">🌐</span><select id="languagePicker" aria-label="显示语言"></select></label>
 </header>
-<nav class="dock-nav" aria-label="地图导航">
-  <button aria-controls="legend" aria-expanded="false">标记图层</button>
-  <button aria-controls="hud" aria-expanded="false">地图视图</button>
-  <button aria-controls="help" aria-expanded="false">操作帮助</button>
-</nav>
-<section id="hud" class="dock-pane" aria-label="地图视图" hidden>
-  <div class="row">
-    <label class="switch"><input type="checkbox" id="moonToggle"><span class="knob"></span></label>
-    <label for="moonToggle">🌙 月亮照明</label><span class="hint">开启后光圈跟随鼠标；点击可钉住，再点月亮取消</span>
+<button id="sidebarToggle" type="button" aria-controls="sidebarControls" aria-expanded="false">展开</button>
+<div id="sidebarControls" hidden>
+<section id="hud" class="dock-section" aria-labelledby="mapViewTitle">
+  <h2 id="mapViewTitle">地图视图</h2>
+  <div class="moon-controls">
+    <label for="moonToggle"><span class="switch"><input type="checkbox" id="moonToggle"><span class="knob"></span></span><span>🌙 月亮照明</span></label>
+    <label for="radius">半径</label>
+    <input type="range" id="radius" min="0.5" max="2" step="0.25" value="0.75" aria-label="照亮半径">
+    <span id="radiusVal" aria-hidden="true">0.75</span>
   </div>
-  <div class="row"><label for="radius">照亮半径</label><input type="range" id="radius" min="0.5" max="4" step="0.25" value="1.5"><span id="radiusVal">1.5 房间</span></div>
   <div class="row">
-    <label><input type="checkbox" id="gridToggle" checked> 房间网格</label>
-    <label><input type="checkbox" id="labelToggle" checked> 区块标签</label>
     <label for="baseLayer">底图</label>
     <select id="baseLayer"><option value="natural">原色（夜景）</option><option value="moon">月亮照明</option></select>
     <button id="reset">复位视图</button>
   </div>
-  <div class="row">
-    <label><input id="doorLines" type="checkbox"> 门传送线</label>
-    <label><input id="portalLines" type="checkbox"> 传送画连线</label>
-    <span class="hint">双箭头表示往返，单箭头指向单向出口的落点</span>
+  <div class="row view-options">
+    <label><input id="routeToggle" type="checkbox"><span>传送连线</span></label>
+    <label><input id="markerNames" type="checkbox" checked><span>标记名称</span></label>
   </div>
 </section>
-<section id="legend" class="dock-pane" aria-label="标记图层" hidden>
+<section id="legend" class="dock-section" aria-labelledby="markerLayersTitle">
+  <h2 id="markerLayersTitle">标记图层</h2>
   <input id="markerSearch" type="search" aria-label="搜索标记" aria-controls="searchResults" autocomplete="off">
   <span id="searchCount" role="status"></span>
   <div id="searchResults" class="marker-menu" hidden></div>
@@ -135,15 +192,24 @@
   <div id="legendRows"></div>
   <button id="addPoint" hidden>＋ 新增自定义点位</button>
   <small id="pickStatus" role="status"></small>
-  <div class="row" style="margin-top:6px; border-top:1px solid rgba(255,230,160,.15); padding-top:6px;">
-    <label><input type="checkbox" id="markerNames" checked> 标记名称</label>
-  </div>
-</section>
-<section id="help" class="dock-pane" aria-label="操作帮助" hidden>
-  滚轮缩放 · 拖拽平移 · 双击放大<br><kbd>M</kbd> 月亮 <kbd>G</kbd> 网格 <kbd>L</kbd> 标签 <kbd>N</kbd> 标记名 <kbd>0</kbd> 复位 <kbd>+</kbd>/<kbd>−</kbd> 缩放
 </section>
 </div>
+</div>
 <div id="status" class="panel"></div>
+<div id="helpDock">
+  <button id="helpToggle" type="button" aria-label="操作帮助" aria-controls="help" aria-expanded="false">?</button>
+  <section id="help" class="panel" aria-labelledby="helpTitle" hidden>
+    <h2 id="helpTitle">操作帮助</h2>
+    <p>滚轮缩放 · 拖拽平移 · 双击放大</p>
+    <p>开启月亮后光圈跟随鼠标；点击可钉住，再点月亮取消</p>
+    <ul class="help-keys">
+      <li><kbd>M</kbd> <span>月亮</span></li>
+      <li><kbd>N</kbd> <span>标记名</span></li>
+      <li><kbd>0</kbd> <span>复位</span></li>
+      <li><kbd>+</kbd>/<kbd>−</kbd> <span>缩放</span></li>
+    </ul>
+  </section>
+</div>
 <dialog id="pointDialog" class="guide-dialog" aria-labelledby="pointTitle">
   <form id="pointForm">
     <h2 id="pointTitle">新增自定义点位</h2>
@@ -187,7 +253,8 @@
 
   let dpr = 1, VW = innerWidth, VH = innerHeight;
   const view = { x: WORLD_W / 2, y: WORLD_H / 2, scale: 0.1 };
-  const state = { moon: false, pinned: false, light: { x: WORLD_W / 2, y: WORLD_H / 2 }, mouse: { sx: 0, sy: 0, inside: false }, radiusRooms: 1.5, grid: true, labels: true, base: 'natural', markerNames: true };
+  const radiusControl = document.getElementById('radius');
+  const state = { moon: false, pinned: false, light: { x: WORLD_W / 2, y: WORLD_H / 2 }, mouse: { sx: 0, sy: 0, inside: false }, radiusRooms: radiusControl.valueAsNumber, base: 'natural', markerNames: true };
 
   // ------------------------------------------------------------------ tiles
   const tiles = new Map();
@@ -307,34 +374,29 @@
       const p = worldToScreen(c.px * RW, c.py * RH);
       const w = c.w * RW * view.scale, h = c.h * RH * view.scale;
       if (p.sx > VW || p.sy > VH || p.sx + w < 0 || p.sy + h < 0) continue;
-      if (state.grid && view.scale > 0.12) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-        ctx.beginPath();
-        for (let i = 0; i <= c.w; i++) { const x = Math.round(p.sx + i * RW * view.scale) + 0.5; ctx.moveTo(x, p.sy); ctx.lineTo(x, p.sy + h); }
-        for (let j = 0; j <= c.h; j++) { const y = Math.round(p.sy + j * RH * view.scale) + 0.5; ctx.moveTo(p.sx, y); ctx.lineTo(p.sx + w, y); }
-        ctx.stroke();
-      }
-      if (state.labels) {
-        ctx.strokeStyle = 'rgba(255,230,160,0.55)'; ctx.lineWidth = 1.5;
-        ctx.strokeRect(p.sx - 1, p.sy - 1, w + 2, h + 2);
-        ctx.lineWidth = 1;
-        const name = Locale.t(c.name);
-        const fullLabel = name + (c.name === '主大陆' ? Locale.t('（原位）') : ' · ' + Locale.t('原位置') + ' (' + c.x0 + '–' + c.x1 + ', ' + c.y0 + '–' + c.y1 + ')');
-        // Leave a 2px inset around the 20px label and its horizontal padding.
-        const available = w - 12;
-        const text = ctx.measureText(fullLabel).width <= available ? fullLabel : name;
-        const tw = ctx.measureText(text).width;
-        if (tw > available || h < 24) continue;
-        const tx = p.sx + 6, ty = p.sy + 6;
-        ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(tx - 4, ty - 4, tw + 8, 20);
-        ctx.fillStyle = '#ffe6a0'; ctx.fillText(text, tx, ty + 11);
-      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.beginPath();
+      for (let i = 0; i <= c.w; i++) { const x = Math.round(p.sx + i * RW * view.scale) + 0.5; ctx.moveTo(x, p.sy); ctx.lineTo(x, p.sy + h); }
+      for (let j = 0; j <= c.h; j++) { const y = Math.round(p.sy + j * RH * view.scale) + 0.5; ctx.moveTo(p.sx, y); ctx.lineTo(p.sx + w, y); }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,230,160,0.55)'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(p.sx - 1, p.sy - 1, w + 2, h + 2);
+      ctx.lineWidth = 1;
+      const name = Locale.t(c.name);
+      const fullLabel = name + (c.name === '主大陆' ? Locale.t('（原位）') : ' · ' + Locale.t('原位置') + ' (' + c.x0 + '–' + c.x1 + ', ' + c.y0 + '–' + c.y1 + ')');
+      const available = w - 12;
+      const text = ctx.measureText(fullLabel).width <= available ? fullLabel : name;
+      const tw = ctx.measureText(text).width;
+      if (tw > available || h < 24) continue;
+      const tx = p.sx + 6, ty = p.sy + 6;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(tx - 4, ty - 4, tw + 8, 20);
+      ctx.fillStyle = '#ffe6a0'; ctx.fillText(text, tx, ty + 11);
     }
   }
 
   // ------------------------------------------------------------------ marker layers (markers.js: room index + in-room pixel offset from the running game)
   const M = window.MARKERS;
-  const routeVisible = {door:false, portal:false};
+  const routeToggle = document.getElementById('routeToggle');
   function routePoint(endpoint) {
     const cell = L.roomCells[endpoint.room.join(',')];
     return cell && {x:cell[0] * RW + endpoint.off[0] * L.scaleZ1, y:cell[1] * RH + endpoint.off[1] * L.scaleZ1};
@@ -343,12 +405,11 @@
     kind:route.kind, bidirectional:route.bidirectional, start:routePoint(route.from), end:routePoint(route.to)
   })).filter(route => route.start && route.end);
   function drawRoutes() {
-    if (!routeVisible.door && !routeVisible.portal) return;
+    if (!routeToggle.checked) return;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 0.45;
     for (const route of routes) {
-      if (!routeVisible[route.kind]) continue;
       const start = worldToScreen(route.start.x, route.start.y);
       const end = worldToScreen(route.end.x, route.end.y);
       if (Math.max(start.sx,end.sx) < -10 || Math.min(start.sx,end.sx) > VW+10 ||
@@ -826,43 +887,97 @@
       for (const control of $('pointForm').elements) control.disabled = false;
     }
   }
-  const navButtons = document.querySelectorAll('.dock-nav button');
-  function showPane(id) {
-    for (const button of navButtons) {
-      const pane = $(button.getAttribute('aria-controls'));
-      pane.hidden = pane.id !== id;
-      button.setAttribute('aria-expanded', String(!pane.hidden));
-    }
+  function setSidebarOpen(open) {
+    $('sidebarControls').hidden = !open;
+    $('sidebarToggle').setAttribute('aria-expanded', String(open));
+    $('sidebarToggle').textContent = Locale.t(open ? '折叠' : '展开');
   }
-  for (const button of navButtons) {
-    button.onclick = () => showPane(button.getAttribute('aria-expanded') === 'true' ? null : button.getAttribute('aria-controls'));
+  $('sidebarToggle').onclick = () => {
+    closeLayerMenu();
+    setSidebarOpen($('sidebarControls').hidden);
+  };
+  setSidebarOpen(VW > 640);
+
+  const helpDock = $('helpDock');
+  let helpPinned = false;
+  function setHelpOpen(open) {
+    $('help').hidden = !open;
+    $('helpToggle').setAttribute('aria-expanded', String(open));
+    if (!open) helpPinned = false;
   }
-  showPane(VW <= 640 ? null : 'legend');
+  helpDock.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse') setHelpOpen(true);
+  });
+  helpDock.addEventListener('pointerleave', () => {
+    if (!helpPinned) setHelpOpen(false);
+  });
+  $('helpToggle').onclick = () => {
+    helpPinned = !helpPinned;
+    setHelpOpen(helpPinned);
+  };
+  document.addEventListener('click', event => {
+    if (!$('help').hidden && !helpDock.contains(event.target)) setHelpOpen(false);
+  });
   function setPinned(v) { state.pinned = v; canvas.classList.toggle('moonfollow', state.moon && !v); requestDraw(); }
   function setMoon(v) { state.moon = v; $('moonToggle').checked = v; setPinned(false); requestDraw(); }
   $('moonToggle').addEventListener('change', e => setMoon(e.target.checked));
-  $('radius').addEventListener('input', e => { state.radiusRooms = parseFloat(e.target.value); $('radiusVal').textContent = state.radiusRooms + (Locale.english ? ' rooms' : ' 房间'); requestDraw(); });
-  $('gridToggle').addEventListener('change', e => { state.grid = e.target.checked; requestDraw(); });
-  $('labelToggle').addEventListener('change', e => { state.labels = e.target.checked; requestDraw(); });
+  $('radius').addEventListener('input', e => { state.radiusRooms = parseFloat(e.target.value); $('radiusVal').textContent = state.radiusRooms; requestDraw(); });
   $('baseLayer').addEventListener('change', e => { state.base = e.target.value; requestDraw(); });
   $('reset').addEventListener('click', fit);
-  for (const kind of ['door', 'portal']) {
-    $(kind + 'Lines').addEventListener('change', event => { routeVisible[kind] = event.target.checked; requestDraw(); });
-  }
+  routeToggle.addEventListener('change', requestDraw);
   // legend = one checkbox per marker category (swatch doubles as the legend symbol colour)
   const legendRows = $('legendRows');
   const layerChecks = new Map();
   const searchEntries = [];
+  let openLayerMenu = null;
+  function closeLayerMenu() {
+    if (!openLayerMenu) return;
+    const current = openLayerMenu;
+    openLayerMenu = null;
+    current.menu.hidden = true;
+    current.toggle.setAttribute('aria-expanded', 'false');
+  }
+  function positionLayerMenu() {
+    if (!openLayerMenu) return;
+    const current = openLayerMenu;
+    const anchor = current.toggle.getBoundingClientRect();
+    const viewport = $('sidebarControls').getBoundingClientRect();
+    if (anchor.bottom <= viewport.top || anchor.top >= viewport.bottom) { closeLayerMenu(); return; }
+    const menu = current.menu;
+    const rightOfSidebar = $('left').getBoundingClientRect().right + 8;
+    const available = innerWidth - rightOfSidebar - 8;
+    menu.style.width = available >= 180 ? Math.min(280, available) + 'px' : '';
+    const left = clamp(rightOfSidebar, 8, innerWidth - menu.offsetWidth - 8);
+    const top = clamp(anchor.top, 8, innerHeight - menu.offsetHeight - 8);
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+  }
+  document.addEventListener('pointerdown', event => {
+    if (openLayerMenu && !openLayerMenu.menu.contains(event.target) &&
+        !openLayerMenu.toggle.contains(event.target)) closeLayerMenu();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && openLayerMenu) {
+      event.preventDefault();
+      event.stopPropagation();
+      const toggle = openLayerMenu.toggle;
+      closeLayerMenu();
+      toggle.focus({preventScroll:true});
+    }
+  }, {capture:true});
+  addEventListener('resize', positionLayerMenu);
+  $('sidebarControls').addEventListener('scroll', positionLayerMenu);
   const markerSearch = $('markerSearch');
   markerSearch.placeholder = Locale.t('搜索标记名称或房间坐标');
   function locateListMarker(marker) {
     setLayer(marker.layer, true);
     updateLayerCount();
-    if (VW <= 640) showPane(null);
+    if (VW <= 640) setSidebarOpen(false);
     flyToMarker(marker);
   }
   function filterMarkers() {
     const query = markerSearch.value.normalize('NFKC').trim().toLowerCase();
+    if (query) closeLayerMenu();
     const results = $('searchResults');
     const count = $('searchCount');
     legendRows.hidden = !!query;
@@ -908,6 +1023,7 @@
   }
   function setLayer(key, visible) {
     catOn[key] = layerChecks.get(key).checked = visible;
+    if (!visible && openLayerMenu?.key === key) closeLayerMenu();
     if (!visible && flightTarget?.layer === key) stopFlight();
     if (!visible && activeMarker?.layer === key) openMarker(null);
     if (!visible && key === 'page') selectBookMarker(null);
@@ -932,22 +1048,29 @@
     });
     const sw = spriteImage(spriteKey({ k: c.key })).cloneNode();
     sw.className = 'sw'; sw.alt = '';
-    const nm = document.createElement('span'); nm.textContent = c.name;
+    const nm = document.createElement('span'); nm.className = 'layer-name'; nm.textContent = c.name;
     const cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = String(c.count); cnt.title = Locale.t('数量');
     const row = document.createElement('div'); row.className = 'layer-row';
     const toggle = document.createElement('button');
     const menu = document.createElement('div');
-    menu.className = 'marker-menu'; menu.id = 'menu-' + c.key; menu.hidden = true;
+    menu.className = 'layer-submenu'; menu.id = 'menu-' + c.key; menu.hidden = true;
+    const menuHeading = document.createElement('div'); menuHeading.className = 'submenu-heading';
+    const menuTitle = document.createElement('span'); menuTitle.textContent = c.name;
+    const menuClose = document.createElement('button'); menuClose.type = 'button'; menuClose.className = 'submenu-close';
+    menuClose.textContent = '×'; menuClose.setAttribute('aria-label', Locale.t('关闭'));
+    menuClose.onclick = () => { closeLayerMenu(); toggle.focus({preventScroll:true}); };
+    menuHeading.append(menuTitle, menuClose); menu.append(menuHeading);
     toggle.className = 'layer-toggle'; toggle.setAttribute('aria-label', c.name);
+    menu.setAttribute('role', 'region'); menu.setAttribute('aria-label', c.name);
     toggle.setAttribute('aria-controls', menu.id); toggle.setAttribute('aria-expanded', 'false');
     toggle.onclick = () => {
-      for (const other of legendRows.querySelectorAll('button[aria-expanded="true"]')) {
-        if (other === toggle) continue;
-        $(other.getAttribute('aria-controls')).hidden = true;
-        other.setAttribute('aria-expanded', 'false');
-      }
-      menu.hidden = !menu.hidden;
-      toggle.setAttribute('aria-expanded', String(!menu.hidden));
+      if (openLayerMenu?.menu === menu) { closeLayerMenu(); return; }
+      closeLayerMenu();
+      menu.hidden = false;
+      openLayerMenu = {key:c.key, menu, toggle};
+      toggle.setAttribute('aria-expanded', 'true');
+      positionLayerMenu();
+      if (!menu.hidden) menuClose.focus({preventScroll:true});
     };
     const entries = markers.filter(marker => marker.layer === c.key).sort((first, second) =>
       markerName(first).localeCompare(markerName(second), Locale.language, { numeric:true }) ||
@@ -967,12 +1090,13 @@
         text:[label, c.name, marker.name, marker.nameEn, marker.sub].join(' ').normalize('NFKC').toLowerCase()
       });
       button.onclick = () => {
-        menu.hidden = true; toggle.setAttribute('aria-expanded', 'false');
+        closeLayerMenu();
         locateListMarker(marker);
       };
       menu.append(button);
     }
-    lab.append(cb); toggle.append(sw, nm, cnt); row.append(lab, toggle); legendRows.append(row, menu);
+    lab.append(cb); toggle.append(sw, nm, cnt); row.append(lab, toggle); legendRows.append(row);
+    document.body.append(menu);
   }
   if (!M) { const r = document.createElement('div'); r.className = 'hint'; r.textContent = Locale.t('未找到 markers.js'); legendRows.appendChild(r); }
   filterMarkers();
@@ -982,14 +1106,13 @@
     if ($('pointDialog').open) return;
     if (pickingPoint && e.key === 'Escape') { e.preventDefault(); cancelPicking(); return; }
     if (Guide.open) return;
+    if (e.key === 'Escape' && !$('help').hidden) { setHelpOpen(false); return; }
     if (e.key === 'Escape' && activeMarker) { openMarker(null); return; }
     // ignore keys typed into text fields / selects; checkbox focus must not swallow the shortcuts
     if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && !['checkbox', 'button'].includes(e.target.type))) return;
     if (e.key.startsWith('Arrow') || e.key === 'Escape') stopFlight();
     switch (e.key) {
       case 'm': case 'M': setMoon(!state.moon); break;
-      case 'g': case 'G': state.grid = !state.grid; $('gridToggle').checked = state.grid; requestDraw(); break;
-      case 'l': case 'L': state.labels = !state.labels; $('labelToggle').checked = state.labels; requestDraw(); break;
       case 'n': case 'N': state.markerNames = !state.markerNames; $('markerNames').checked = state.markerNames; requestDraw(); break;
       case '0': fit(); break;
       case '+': case '=': zoomAt(VW / 2, VH / 2, 1.5); break;
