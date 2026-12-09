@@ -26,6 +26,8 @@ jobs:
           python-version: '3.12'
       - uses: actions/configure-pages@v5
       - run: python tools/export_site.py
+      - name: Add Google Search Console verification file
+        run: cp googleaea7527b615f8e89.html dist/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
