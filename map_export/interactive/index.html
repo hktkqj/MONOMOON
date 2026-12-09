@@ -27,16 +27,16 @@
   #status { bottom:14px; left:14px; max-width:calc(100% - 58px); font-size:12px; font-family:Consolas,monospace; pointer-events:none; }
   #help { font-size:12px; line-height:1.7; }
   #left { position:fixed; top:12px; left:12px; width:min(318px,calc(100vw - 24px)); max-height:calc(100dvh - 82px); box-sizing:border-box; display:flex; flex-direction:column; padding:0; overflow:hidden; background:#161b20f5; border-color:#535247 }
-  .dock-head,.dock-nav,.bulk { display:flex; align-items:center; gap:6px }
-  .dock-head { justify-content:space-between; flex-wrap:wrap; padding:11px 14px 7px }
-  .dock-head h1 { margin:0; font:600 16px Georgia,serif; letter-spacing:.13em; color:#f1dfba }
+  .dock-nav,.bulk { display:flex; align-items:center; gap:6px }
+  .dock-head { display:grid; grid-template-areas:"title book" "language book"; grid-template-columns:1fr auto; align-items:center; gap:5px 10px; padding:11px 14px 7px }
+  .dock-head h1 { grid-area:title; margin:0; font:600 16px Georgia,serif; letter-spacing:.13em; color:#f1dfba }
+  .dock-head .language-picker { grid-area:language; justify-self:start }
   .dock-nav { padding:4px 10px 9px }
   .dock-nav button { flex:1; padding:6px; border:0; color:#b8c1bb; background:#242a2c }
   .dock-nav button[aria-expanded="true"] { background:#354b46; color:#acede2; box-shadow:inset 0 -2px #7fceba }
   #left button { transition:background-color .15s,color .15s }
   #left :focus-visible { outline:2px solid #84ddc9; outline-offset:-2px }
   .dock-pane { border-top:1px solid #40443e; padding:10px 14px; overflow:auto; overscroll-behavior:contain; scrollbar-color:#58625b transparent }
-  .dock-head a { font-size:12px }
   .bulk { margin-bottom:6px }
   #layerCount { flex:1; font-size:12px; color:#bbc3bb }
   .bulk button,.layer-row>button { min-height:26px }
@@ -53,7 +53,27 @@
   kbd { background:#333; border-radius:4px; padding:0 5px; font-family:Consolas,monospace; }
   .hint { color:#9a9a8a; font-size:12px; }
   #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#101014; color:#ffe6a0; font-size:14px; letter-spacing:2px; z-index:9; transition:opacity .5s; pointer-events:none; }
-  #bookLink { color:#ffe6a0; text-underline-offset:3px; }
+  #bookLink {
+    grid-area:book; position:relative; display:inline-flex; align-items:center; gap:7px;
+    box-sizing:border-box; min-height:44px; padding:6px 15px 6px 11px;
+    border:1px solid #938364; border-radius:3px 6px 6px 3px;
+    background:linear-gradient(90deg,#23342f 4px,#576454 4px 5px,#304139 5px,#26362e);
+    box-shadow:0 2px #c5b797,0 3px #716853;
+    color:#f5e6bc; text-decoration:none; font:600 14px/1.3 Georgia,SimSun,serif;
+  }
+  #bookLink::before {
+    content:""; flex:none; width:18px; height:18px;
+    background:url("../book_pages/moon.png") 0 0/72px 18px no-repeat; image-rendering:pixelated;
+  }
+  #bookLink::after {
+    content:""; position:absolute; top:-1px; right:6px; width:5px; height:10px;
+    background:#d1ac74; clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%);
+  }
+  #bookLink:is(:hover,:focus-visible) { border-color:#efcf90; color:#fff5d9; box-shadow:0 2px #ead9ae,0 3px #968869 }
+  #bookLink:active { transform:translateY(1px) }
+  @media (max-width:300px) {
+    .dock-head { display:flex; flex-wrap:wrap }
+  }
   .layer-row { display:flex; align-items:center }
   .layer-row label { align-self:stretch; display:grid; place-items:center; padding-right:4px }
   .layer-toggle { flex:1; align-self:stretch; display:flex; align-items:center; gap:8px; text-align:left; background:transparent; border:0; padding:4px; font:inherit; font-size:13px }
@@ -63,6 +83,11 @@
   .marker-menu { margin:3px 0 8px 22px; max-height:180px; overflow:auto; border-left:1px solid #655e49 }
   .marker-menu button { display:block; width:100%; text-align:left; padding:5px 8px; border:0; background:transparent }
   .marker-menu button:hover,.marker-menu button:focus-visible { background:#35342c }
+  #markerSearch { box-sizing:border-box; width:100%; padding:7px 9px; margin-bottom:7px; border:1px solid #59625c; border-radius:5px; color:#eee8d7; background:#101612; font:inherit; font-size:13px }
+  #markerSearch::placeholder { color:#b3b8ad }
+  #searchCount:not(:empty) { display:block; margin:2px 0 6px; font-size:12px; color:#bbc3bb }
+  #searchResults { margin:0 0 6px; max-height:40vh }
+  #searchResults small { display:block; color:#b2b9b2 }
   #bubble { box-sizing:border-box; z-index:6; width:min(280px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; background:#1c1c24; user-select:text }
   #bubble header { display:flex; justify-content:space-between; align-items:center; gap:10px; color:#ffe6a0 }
   #bubble small { display:block; font-size:12px; margin:6px 0 3px }
@@ -73,7 +98,11 @@
 <div id="loading">正在加载地图…</div>
 
 <div id="left" class="panel">
-<header class="dock-head"><h1>MONOMOON</h1><a id="bookLink" href="../book_pages/index.html">书页图鉴</a><label class="language-picker"><span aria-hidden="true">🌐</span><select id="languagePicker" aria-label="显示语言"></select></label></header>
+<header class="dock-head">
+  <h1>MONOMOON</h1>
+  <a id="bookLink" href="../book_pages/index.html">书页图鉴</a>
+  <label class="language-picker"><span aria-hidden="true">🌐</span><select id="languagePicker" aria-label="显示语言"></select></label>
+</header>
 <nav class="dock-nav" aria-label="地图导航">
   <button aria-controls="legend" aria-expanded="false">标记图层</button>
   <button aria-controls="hud" aria-expanded="false">地图视图</button>
@@ -99,6 +128,9 @@
   </div>
 </section>
 <section id="legend" class="dock-pane" aria-label="标记图层" hidden>
+  <input id="markerSearch" type="search" aria-label="搜索标记" aria-controls="searchResults" autocomplete="off">
+  <span id="searchCount" role="status"></span>
+  <div id="searchResults" class="marker-menu" hidden></div>
   <div class="bulk"><span id="layerCount" aria-live="polite"></span><button id="layersAll">全选</button><button id="layersNone">全不选</button></div>
   <div id="legendRows"></div>
   <button id="addPoint" hidden>＋ 新增自定义点位</button>
@@ -271,7 +303,6 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.lineWidth = 1;
     ctx.font = '12px Consolas, "Microsoft YaHei", monospace';
-    const labelBoxes = [];
     for (const c of L.clusters) {
       const p = worldToScreen(c.px * RW, c.py * RH);
       const w = c.w * RW * view.scale, h = c.h * RH * view.scale;
@@ -287,12 +318,14 @@
         ctx.strokeStyle = 'rgba(255,230,160,0.55)'; ctx.lineWidth = 1.5;
         ctx.strokeRect(p.sx - 1, p.sy - 1, w + 2, h + 2);
         ctx.lineWidth = 1;
-        const text = Locale.t(c.name) + (c.name === '主大陆' ? Locale.t('（原位）') : ' · ' + Locale.t('原位置') + ' (' + c.x0 + '–' + c.x1 + ', ' + c.y0 + '–' + c.y1 + ')');
+        const name = Locale.t(c.name);
+        const fullLabel = name + (c.name === '主大陆' ? Locale.t('（原位）') : ' · ' + Locale.t('原位置') + ' (' + c.x0 + '–' + c.x1 + ', ' + c.y0 + '–' + c.y1 + ')');
+        // Leave a 2px inset around the 20px label and its horizontal padding.
+        const available = w - 12;
+        const text = ctx.measureText(fullLabel).width <= available ? fullLabel : name;
         const tw = ctx.measureText(text).width;
-        let tx = p.sx + 6, ty = p.sy + 6;
-        // stagger labels of narrow neighbouring clusters so they don't overlap
-        while (labelBoxes.some(b => tx - 4 < b[2] && tx + tw + 4 > b[0] && ty - 4 < b[3] && ty + 16 > b[1])) ty += 20;
-        labelBoxes.push([tx - 4, ty - 4, tx + tw + 4, ty + 16]);
+        if (tw > available || h < 24) continue;
+        const tx = p.sx + 6, ty = p.sy + 6;
         ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(tx - 4, ty - 4, tw + 8, 20);
         ctx.fillStyle = '#ffe6a0'; ctx.fillText(text, tx, ty + 11);
       }
@@ -422,14 +455,22 @@
   let hover = null;
   let selectedPage = null;
   let activeMarker = null;
-  document.getElementById('languagePicker').addEventListener('change', () => {
-    if (activeMarker) history.replaceState(null, '', '#' + new URLSearchParams({marker:activeMarker.noteKey}));
+  document.addEventListener('click', event => {
+    if (activeMarker && event.target.closest('.guide-body a')) {
+      history.replaceState({...history.state, mapView:{...view}}, '');
+    }
   }, {capture:true});
   const bubble = document.getElementById('bubble');
   function markerName(marker) {
     return Guide.displayName(marker) + (marker.sub ? ' · ' + Locale.t(marker.sub) : '');
   }
-  function openMarker(marker) {
+  function openMarker(marker, updateHistory = true) {
+    if (updateHistory && marker) {
+      const hash = '#' + new URLSearchParams({marker:marker.noteKey});
+      if (location.hash !== hash) history.pushState(null, '', hash);
+    } else if (updateHistory && activeMarker && location.hash) {
+      history.replaceState(null, '', location.href.split('#')[0]);
+    }
     activeMarker = marker;
     bubble.hidden = !marker;
     selectBookMarker(marker?.k === 'page' ? marker : null);
@@ -456,7 +497,7 @@
     selectedPage = marker;
     const link = document.getElementById('bookLink');
     link.href = Locale.link('../book_pages/index.html' + (marker ? '#page=' + marker.id : ''));
-    link.textContent = marker ? (Locale.english ? 'Read ' : '阅读图鉴 · ') + Locale.page(marker.id) : Locale.t('书页图鉴');
+    link.textContent = marker ? (Locale.english ? 'Read ' : '翻开') + Locale.page(marker.id) : Locale.t('书页图鉴');
     requestDraw();
   }
   function drawMarker(m, R, wantLabels, labelBoxes, isHover) {
@@ -604,9 +645,9 @@
     flightFrame = 0;
     flightTarget = null;
   }
-  function flyToMarker(marker, fromBook = false) {
+  function flyToMarker(marker, {fromBook = false, updateHistory = true} = {}) {
     stopFlight();
-    openMarker(null);
+    openMarker(null, false);
     hover = null;
     showTip(null);
     const start = { ...view };
@@ -624,7 +665,10 @@
       else {
         stopFlight();
         if (fromBook) selectBookMarker(marker);
-        else { openMarker(marker); $('bubbleClose').focus({preventScroll:true}); }
+        else {
+          openMarker(marker, updateHistory);
+          if (!Guide.open) $('bubbleClose').focus({preventScroll:true});
+        }
       }
       requestDraw();
     }
@@ -808,6 +852,54 @@
   // legend = one checkbox per marker category (swatch doubles as the legend symbol colour)
   const legendRows = $('legendRows');
   const layerChecks = new Map();
+  const searchEntries = [];
+  const markerSearch = $('markerSearch');
+  markerSearch.placeholder = Locale.t('搜索标记名称或房间坐标');
+  function locateListMarker(marker) {
+    setLayer(marker.layer, true);
+    updateLayerCount();
+    if (VW <= 640) showPane(null);
+    flyToMarker(marker);
+  }
+  function filterMarkers() {
+    const query = markerSearch.value.normalize('NFKC').trim().toLowerCase();
+    const results = $('searchResults');
+    const count = $('searchCount');
+    legendRows.hidden = !!query;
+    results.hidden = !query;
+    results.replaceChildren();
+    count.textContent = '';
+    if (!query) return;
+
+    const room = /^\(?\s*(-?\d+)\s*,\s*(-?\d+)\s*\)?$/.exec(query);
+    const terms = query.split(/\s+/);
+    for (const entry of searchEntries) {
+      const matches = room
+        ? entry.marker.room[0] === Number(room[1]) && entry.marker.room[1] === Number(room[2])
+        : terms.every(term => entry.text.includes(term));
+      if (!matches) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = entry.label;
+      const category = document.createElement('small');
+      category.textContent = catOf(entry.marker.layer).name;
+      button.append(category);
+      button.onclick = () => locateListMarker(entry.marker);
+      results.append(button);
+    }
+    const total = results.childElementCount;
+    count.textContent = total === 0 ? Locale.t('未找到匹配的标记')
+      : Locale.english ? total + (total === 1 ? ' marker found' : ' markers found') : '找到 ' + total + ' 个标记';
+  }
+  markerSearch.addEventListener('input', filterMarkers);
+  markerSearch.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && markerSearch.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      markerSearch.value = '';
+      filterMarkers();
+    }
+  });
   function updateLayerCount() {
     const count = CATS.filter(category => catOn[category.key]).length;
     $('layerCount').textContent = Locale.english ? count + ' / ' + CATS.length + ' layers shown' : '已显示 ' + count + ' / ' + CATS.length + ' 层';
@@ -870,17 +962,20 @@
       const button = document.createElement('button');
       const label = entryLabel(marker);
       button.textContent = labelCounts.get(label) > 1 ? label + ' · ' + Locale.t('房间内') + ' ' + marker.off.map(Math.round).join(', ') + ' px' : label;
+      searchEntries.push({
+        marker, label:button.textContent,
+        text:[label, c.name, marker.name, marker.nameEn, marker.sub].join(' ').normalize('NFKC').toLowerCase()
+      });
       button.onclick = () => {
-        setLayer(c.key, true); updateLayerCount();
         menu.hidden = true; toggle.setAttribute('aria-expanded', 'false');
-        if (VW <= 640) showPane(null);
-        flyToMarker(marker);
+        locateListMarker(marker);
       };
       menu.append(button);
     }
     lab.append(cb); toggle.append(sw, nm, cnt); row.append(lab, toggle); legendRows.append(row, menu);
   }
   if (!M) { const r = document.createElement('div'); r.className = 'hint'; r.textContent = Locale.t('未找到 markers.js'); legendRows.appendChild(r); }
+  filterMarkers();
   updateLayerCount();
   $('markerNames').addEventListener('change', e => { state.markerNames = e.target.checked; requestDraw(); });
   addEventListener('keydown', e => {
@@ -910,21 +1005,32 @@
   fit();
   function locateLinkedPage() {
     stopFlight();
-    if (activeMarker) openMarker(null);
+    if (activeMarker) openMarker(null, false);
     const params = new URLSearchParams(location.hash.slice(1));
     const key = params.get('marker') || (params.has('point') ? 'custom/' + params.get('point') : null);
     const linked = markers.find(item => item.noteKey === Guide.resolveMarkerKey(key));
     if (linked) {
-      setLayer(linked.layer, true); updateLayerCount(); flyToMarker(linked); return;
+      setLayer(linked.layer, true);
+      updateLayerCount();
+      const saved = history.state?.mapView;
+      if (saved && Math.abs(saved.x - linked.x) * saved.scale < VW / 2 &&
+          Math.abs(saved.y - linked.y) * saved.scale < VH / 2) {
+        Object.assign(view, saved);
+        openMarker(linked, false);
+        if (!Guide.open) $('bubbleClose').focus({preventScroll:true});
+      } else {
+        flyToMarker(linked, {updateHistory:false});
+      }
+      return;
     }
     const number = Number(params.get('page'));
     const marker = markers.find(item => item.k === 'page' && item.id === number);
     selectBookMarker(marker || null);
     if (!marker) return;
     setLayer('page', true); updateLayerCount();
-    flyToMarker(marker, true);
+    flyToMarker(marker, {fromBook:true});
   }
-  addEventListener('hashchange', locateLinkedPage);
+  addEventListener('popstate', locateLinkedPage);
   addEventListener('locate-guide-marker', locateLinkedPage);
   locateLinkedPage();
   // debugging / automation hook (e.g. playwright): view, markers and the hit test

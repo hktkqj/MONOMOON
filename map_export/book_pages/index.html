@@ -317,6 +317,7 @@
   function readPageLink() {
     const number = Number(new URLSearchParams(location.hash.slice(1)).get('page'));
     selectPage(Number.isInteger(number) && number >= 1 && number <= pages.length ? number - 1 : 0);
+    if (history.state?.guidePage === current + 1) Guide.page(current + 1);
   }
   addEventListener('hashchange', readPageLink);
   readPageLink();

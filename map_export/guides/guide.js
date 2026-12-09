@@ -32,7 +32,7 @@
   const walkthroughDialog = document.createElement('dialog');
   walkthroughDialog.className = 'guide-dialog';
   walkthroughDialog.setAttribute('aria-labelledby', 'walkthrough-heading');
-  walkthroughDialog.onclose = () => walkthroughDialog.replaceChildren();
+  walkthroughDialog.onclose = () => { if (!walkthroughDialog.open) walkthroughDialog.replaceChildren(); };
   document.body.append(walkthroughDialog);
   const make = (tag, text) => {
     const node = document.createElement(tag);
@@ -86,9 +86,10 @@
           link.href = Locale.link('../interactive/index.html#' + new URLSearchParams({marker:marker.noteKey}));
           link.onclick = event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-            closeGuides();
             if (link.pathname === location.pathname && link.hash === location.hash) {
               event.preventDefault();
+              if (history.state?.walkthrough && walkthroughDialog.open) history.pushState(null, '', link.href);
+              closeGuides();
               window.dispatchEvent(new Event('locate-guide-marker'));
             }
           };
@@ -98,7 +99,6 @@
         const page = Number(s.slice(5,-2));
         const link = make('a', Locale.english ? Locale.page(page) : '书页 · ' + Locale.page(page));
         link.href = Locale.link('../book_pages/index.html#page=' + page);
-        link.onclick = closeGuides;
         container.append(link);
       } else if (s.startsWith('![')) {
         const split = s.indexOf(']('), image = make('img');
@@ -118,6 +118,31 @@
     rich(block,text);
     return block;
   }
+  function dismissWalkthrough() {
+    if (history.state?.walkthrough) history.replaceState({...history.state, walkthrough:null}, '');
+    walkthroughDialog.close();
+  }
+  function dismissGuide() {
+    if (history.state?.guidePage) history.replaceState({...history.state, guidePage:null}, '');
+    dialog.close();
+  }
+  dialog.oncancel = event => { event.preventDefault(); dismissGuide(); };
+  walkthroughDialog.oncancel = event => { event.preventDefault(); dismissWalkthrough(); };
+  // Save the reading position on the outgoing entry before the browser follows the link.
+  walkthroughDialog.addEventListener('click', event => {
+    if (event.target.closest('a') && history.state?.walkthrough) {
+      history.replaceState({...history.state, guideScroll:walkthroughDialog.scrollTop}, '');
+    }
+  }, {capture:true});
+  function showWalkthrough(target, text, scrollTop = 0) {
+    const heading = make('h2', target.label + ' · ' + Locale.t('二级攻略'));
+    heading.id = 'walkthrough-heading';
+    const header = make('header');
+    header.append(heading, button(Locale.t('关闭'), dismissWalkthrough));
+    walkthroughDialog.replaceChildren(header, body(text));
+    walkthroughDialog.showModal();
+    walkthroughDialog.scrollTop = scrollTop;
+  }
   function reader(target, value) {
     const block = make('div');
     if (target.type === 'page') {
@@ -127,14 +152,12 @@
       const walkthrough = Locale.field(value, 'walkthrough');
       if (walkthrough) {
         const open = button(Locale.t('查看二级攻略（含剧透）'), () => {
-          if (!confirm(Locale.t('二级攻略会透露完整解法。确定查看吗？'))) return;
-          const heading = make('h2', target.label + ' · ' + Locale.t('二级攻略'));
-          heading.id = 'walkthrough-heading';
-          const header = make('header');
-          header.append(heading, button(Locale.t('关闭'), () => walkthroughDialog.close()));
-          walkthroughDialog.replaceChildren(header, body(walkthrough));
-          walkthroughDialog.showModal();
+          if (target.content && !dialog.open) {
+            history.replaceState({...history.state, walkthrough:target.key, guideScroll:0}, '');
+          }
+          showWalkthrough(target, walkthrough);
         });
+        open.className = 'walkthrough-open';
         block.append(open);
       }
     }
@@ -256,7 +279,13 @@
   }
   function renderMarker(target) {
     const content = target.content;
-    content.append(reader(target, published[target.key] || {}));
+    const value = published[target.key] || {};
+    content.append(reader(target, value));
+    const walkthrough = Locale.field(value, 'walkthrough');
+    if (walkthrough && history.state?.walkthrough === target.key) {
+      content.querySelector('.walkthrough-open').focus({preventScroll:true});
+      showWalkthrough(target, walkthrough, history.state.guideScroll);
+    }
     author.then(token => {
       if (token && content.isConnected) content.append(button(Locale.t('编辑并发布'), () => show(target, token)));
     });
@@ -265,7 +294,7 @@
     const heading = make('h2',target.label);
     heading.id='guide-heading';
     const header = make('header');
-    header.append(heading,button(Locale.t('关闭'),()=>dialog.close()));
+    header.append(heading,button(Locale.t('关闭'),dismissGuide));
     const section = make('section'), status = make('div');
     status.className='guide-status'; status.setAttribute('role','status');
     if (editToken) edit(target,editToken,section,status);
@@ -292,12 +321,15 @@
       container.replaceChildren(content);
       renderMarker({type:'marker',key:'marker/'+marker.noteKey,label,content});
     },
-    page(number) { show({type:'page',key:'page/'+number,label:Locale.page(number) + (Locale.english ? ' notes' : '解析')}); },
+    page(number) {
+      history.replaceState({...history.state, guidePage:number}, '');
+      show({type:'page',key:'page/'+number,label:Locale.page(number) + (Locale.english ? ' notes' : '解析')});
+    },
     get open() { return dialog.open || walkthroughDialog.open; }
   };
   function closeGuides() {
     if (walkthroughDialog.open) walkthroughDialog.close();
     if (dialog.open) dialog.close();
   }
-  addEventListener('hashchange',closeGuides);
+  addEventListener('popstate',closeGuides);
 })();
