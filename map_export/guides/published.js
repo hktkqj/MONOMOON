@@ -468,5 +468,239 @@ window.MONOMOON_GUIDES = {
     "walkthrough": "在激活升降板机关后，向下到达池塘荷叶，通过在两片荷叶间来回跳触发鳄鱼，鳄鱼收回时会将主角弹起到升降板上。",
     "hintEn": "How low does the lift go, and how could you reach it there? Think about the creature on [[书页:15]].",
     "walkthroughEn": "Activate the lift, then head down to the lily pads in the pond. Jump back and forth between two pads to trigger the crocodile. As it pulls back, it will launch you onto the lift."
+  },
+  "marker/Items/CollectableRelics/CollectableTrophyHourglass": {
+    "hint": "寻找带有相同标志的拉杆，然后规划前往这里的路线。\n||拉杆在 [[标记:custom%2F0ab12f30593245559164bb87a3017b3c]] 处||",
+    "hintEn": "Look for a lever with the same symbol, then plan a route back here.\n||The lever is at [[标记:custom%2F0ab12f30593245559164bb87a3017b3c]].||",
+    "walkthrough": "前置：将城镇激活的水晶调整为黄色。\n从 [[标记:custom%2F4cd6a9159c074549832487e874656762]] 锁定沙漏拉杆开关后出发，向下经过[[标记:Checkpoints%2FCheckpointSwampEntrance]] 后向右移动，到达摩天轮下的[[标记:Paintings%2FPortalCanvasSwamp]]。通过城堡中画作穿越到 [[标记:Paintings%2FPortalCanvasTown]]。然后向下一路前往沙漏大门。",
+    "walkthroughEn": "First, set the active crystal color in town to yellow.\nLock the hourglass lever in place from [[标记:custom%2F4cd6a9159c074549832487e874656762]], then head down past [[标记:Checkpoints%2FCheckpointSwampEntrance]]. Go right to [[标记:Paintings%2FPortalCanvasSwamp]] beneath the Ferris wheel. Use the paintings in the castle to travel to [[标记:Paintings%2FPortalCanvasTown]], then head all the way down to the hourglass gate."
+  },
+  "point/0ab12f30593245559164bb87a3017b3c": {
+    "name": "沙漏奖杯拉杆",
+    "room": [
+      8,
+      8
+    ],
+    "off": [
+      498,
+      233
+    ],
+    "nameEn": "Hourglass Trophy Lever"
+  },
+  "point/4cd6a9159c074549832487e874656762": {
+    "name": "沙漏奖杯谜题起点",
+    "room": [
+      8,
+      8
+    ],
+    "off": [
+      53,
+      292
+    ],
+    "nameEn": "Hourglass Trophy Puzzle Start"
+  },
+  "marker/Areas/CatacombsArea/ReplaceSkullWithTrophy/CollectableTrophy": {
+    "hint": "你是否已经激活了红月？||背景的死亡雕像意味着需要在这里死亡，如何才能原地去世？||",
+    "hintEn": "Have you activated the red moon yet? ||The statue in the background suggests you need to die here. How could you do that on the spot?||",
+    "walkthrough": "红月激活时间过久时，会引爆月亮导致死亡。从[[标记:Mechanisms%2FTorchPillars%2FPillarLab]] 出发，一路向右经过 [[标记:Checkpoints%2FCheckpointCatacombsNorthWest]] 到达死神雕像前（请尽快赶到以避免时间耗尽）",
+    "walkthroughEn": "The red moon explodes and kills you if it stays active too long. Start at [[标记:Mechanisms%2FTorchPillars%2FPillarLab]] and head right past [[标记:Checkpoints%2FCheckpointCatacombsNorthWest]] to the statue of the Grim Reaper. Get to the statue before the moon explodes."
+  },
+  "marker/Areas/CityArea/RelicSlotMachine/RelicMachine/Mask/CollectableTrophy": {
+    "hint": "这个机关对应的形状其实已经见过很多次了。如果暂时没想到，就先退出游戏以后再来解决吧。",
+    "hintEn": "You've seen this pattern plenty of times before. If you're stuck, try quitting the game and coming back to the puzzle later.",
+    "walkthrough": "该机关对应了当前游戏存档的进度。其中**点亮的部分**代表已经完成的进度，数字对应了当前收集书页的数量。可以对照游戏开始前存档选择页面进行调整。",
+    "walkthroughEn": "The mechanism reflects your current save file. The **lit sections** show how far you've progressed, and the number shows how many pages you've collected. Match the mechanism to what you see on the file select screen before starting the game."
+  },
+  "point/11ed08c2f295438d98c5ed2e3acdb09f": {
+    "name": "如何到达红色神庙？",
+    "room": [
+      14,
+      8
+    ],
+    "off": [
+      110,
+      273
+    ],
+    "nameEn": "How Do You Reach the Red Shrine?"
+  },
+  "point/28c23a35061b447a9de56a8d054f1dec": {
+    "name": "眩晕/催眠机制",
+    "room": [
+      10,
+      -1
+    ],
+    "off": [
+      145,
+      208
+    ],
+    "nameEn": "Dizziness and Hypnosis"
+  },
+  "point/709db997baf8419ebd5e7dc4de886903": {
+    "name": "滚动起始点 #8",
+    "room": [
+      8,
+      3
+    ],
+    "off": [
+      15,
+      261
+    ],
+    "nameEn": "Rolling Start #8"
+  },
+  "marker/Areas/SeaCaveArea/BreakableDirt@-23,130": {
+    "hint": "寻找合适的起始位置滚动即可破坏该墙壁。 ||滚动期间撞到蘑菇可以改变方向||",
+    "hintEn": "Find the right spot to start rolling and you can break this wall. ||Bouncing off a mushroom changes your direction as you roll.||",
+    "walkthrough": "从 [[标记:custom%2F709db997baf8419ebd5e7dc4de886903]] ， 连续碰撞四次蘑菇后破坏该墙壁。",
+    "walkthroughEn": "Start rolling from [[标记:custom%2F709db997baf8419ebd5e7dc4de886903]] and bounce off mushrooms four times in a row to break the wall."
+  },
+  "marker/Items/CollectablePages/CollectablePageR": {
+    "hint": "破坏 [[标记:Areas%2FSeaCaveArea%2FBreakableDirt%40-23%2C130]] 后自然获得该书页。",
+    "hintEn": "Break through [[标记:Areas%2FSeaCaveArea%2FBreakableDirt%40-23%2C130]] to get this page.",
+    "walkthrough": "",
+    "walkthroughEn": ""
+  },
+  "marker/custom/28c23a35061b447a9de56a8d054f1dec": {
+    "hint": "按照一定的月亮操作，可以使主角进入其他模式。",
+    "hintEn": "Try moving the moon in different patterns and see how your character reacts.",
+    "walkthrough": "将月亮绕主角顺时针三圈，可以使其进入眩晕模式；将月亮在主角头顶缓慢移动两个来回，可以将主角催眠。",
+    "walkthroughEn": "Circle your character clockwise three times with the moon to make them dizzy. To hypnotize them, move the moon slowly back and forth over their head twice."
+  },
+  "marker/Items/CollectableRelics/CollectableTrophyAmulet": {
+    "hint": "你是否已经到达并掌握了 [[标记:custom%2F28c23a35061b447a9de56a8d054f1dec]] ？",
+    "hintEn": "Have you visited [[标记:custom%2F28c23a35061b447a9de56a8d054f1dec]] and mastered the technique there?",
+    "walkthrough": "注意到鸟的眼睛与眩晕后的主角一致，将主角催眠后，鸟会将主角带往高处平台。然后结合[[标记:custom%2Fce0177e104b841718239061b053b55e6]] 破坏 [[标记:Areas%2FCliffsArea%2FBreakableTundraSnowTiles%40-99%2C-64]] 。",
+    "walkthroughEn": "The bird's eyes look like yours when you're dizzy. Hypnotize yourself and the bird will carry you to the higher platform. Then use the technique at [[标记:custom%2Fce0177e104b841718239061b053b55e6]] to break through [[标记:Areas%2FCliffsArea%2FBreakableTundraSnowTiles%40-99%2C-64]]."
+  },
+  "point/ce0177e104b841718239061b053b55e6": {
+    "name": "眩晕后机制",
+    "room": [
+      5,
+      18
+    ],
+    "off": [
+      554,
+      95
+    ],
+    "nameEn": "Effects of Dizziness"
+  },
+  "marker/custom/ce0177e104b841718239061b053b55e6": {
+    "hint": "眩晕后的主角更容易摔跤。",
+    "hintEn": "You're more likely to trip when you're dizzy.",
+    "walkthrough": "根据提示，在一些较短的斜坡上，可以通过将主角眩晕的方式来完成滚动启动。",
+    "walkthroughEn": "Make yourself dizzy to start rolling down slopes that are too short for a normal rolling start."
+  },
+  "marker/Items/CollectableRelics/CollectableTrophyMirror": {
+    "hint": "镜像的你不会对月亮做出反应。",
+    "hintEn": "Your reflection ignores the moon.",
+    "walkthrough": "催眠后的主角移动速度会变慢，利用这一机制控制镜像版的你向左离开屏幕范围即可通过。",
+    "walkthroughEn": "Hypnosis slows your movement. Use that slowdown to move your reflection off the left edge of the screen."
+  },
+  "point/96c1cf7ee271437ab67052c47a6be56c": {
+    "name": "边缘行者机制",
+    "room": [
+      20,
+      3
+    ],
+    "off": [
+      515,
+      206
+    ],
+    "nameEn": "Walking on Room Edges"
+  },
+  "marker/custom/96c1cf7ee271437ab67052c47a6be56c": {
+    "hint": "用月亮照亮画面，画面上的白线代表了什么？||注意观察画中的人带了什么东西，思考[[标记:custom%2F1f8ada779ea74d0785b3f454322b5fdf]] ||",
+    "hintEn": "Light up the illustration with the moon. What do the white lines represent? ||Look at what the person in the illustration is carrying and think back to [[标记:custom%2F1f8ada779ea74d0785b3f454322b5fdf]].||",
+    "walkthrough": "在地图上触发 [[标记:custom%2F1f8ada779ea74d0785b3f454322b5fdf]] 时，房间的上下左右边缘会变白并形成实体墙，可以在上面行走或者做一些别的事情。",
+    "walkthroughEn": "Use the map as shown in [[标记:custom%2F1f8ada779ea74d0785b3f454322b5fdf]]. All four edges of the room turn white and become solid surfaces you can walk on or use in other ways."
+  },
+  "point/93781ac28b594d478204855c8fe75e89": {
+    "name": "双穿山甲谜题",
+    "room": [
+      17,
+      3
+    ],
+    "off": [
+      318,
+      244
+    ],
+    "nameEn": "The Two-Pangolin Puzzle"
+  },
+  "marker/custom/93781ac28b594d478204855c8fe75e89": {
+    "hint": "需要两只穿山甲同时开始滚动，才能相撞弹起到压力板上。但是控制同时开始的时机较难控制。",
+    "hintEn": "Get both pangolins rolling at the same time so they collide and bounce up onto the pressure plate. Getting the timing right is tricky.",
+    "walkthrough": "可以使其中一只开始来回滚动，然后在合适的时机让对侧的对称开始滚动，就能使其在中间相遇。",
+    "walkthroughEn": "Get one pangolin rolling back and forth first. Then start the one on the opposite side at the right moment so they meet in the middle."
+  },
+  "point/c8514e52134b4fff9ada0d33ef119c00": {
+    "name": "如何到达高处？",
+    "room": [
+      16,
+      3
+    ],
+    "off": [
+      301,
+      189
+    ],
+    "nameEn": "How Do You Reach the Upper Platform?"
+  },
+  "marker/custom/c8514e52134b4fff9ada0d33ef119c00": {
+    "hint": "要想到达左上角的位置，需要让怪物抓住你走到上面的平台。但左上角的平台与地面 **没有联通**",
+    "hintEn": "To reach the upper-left platform, let the monster grab you and carry you up. The platform is **cut off from the floor**.",
+    "walkthrough": "利用 [[标记:custom%2F96c1cf7ee271437ab67052c47a6be56c]] ，使怪物到达左侧墙壁时向上移动，从而到达左上方平台。",
+    "walkthroughEn": "Use the technique at [[标记:custom%2F96c1cf7ee271437ab67052c47a6be56c]] so the monster climbs the left wall when it gets there. It will carry you up to the platform."
+  },
+  "point/d8b34b18069d4606b7ebb12c213e7c1d": {
+    "name": "月亮总是被青蛙吃掉？",
+    "room": [
+      19,
+      2
+    ],
+    "off": [
+      412,
+      166
+    ],
+    "nameEn": "Does the Frog Keep Eating the Moon?"
+  },
+  "marker/custom/d8b34b18069d4606b7ebb12c213e7c1d": {
+    "hint": "青蛙的舌头并不是坚不可摧的，某些情况下也会吃瘪",
+    "hintEn": "Even the frog's tongue has a weak spot. What could make it back off?",
+    "walkthrough": "吸引刺猬向右移动，然后触发刺猬的刺，将月亮放在刺的范围内同时能够吸引青蛙。青蛙的舌头碰到刺后会吃瘪停止工作。\n||红月也能做到类似效果||",
+    "walkthroughEn": "Lure the hedgehog to the right and make it extend its spines. Put the moon among the spines and keep it close enough to draw the frog’s tongue. When its tongue hits the spines, the frog stops using it.\n||The red moon can have a similar effect.||"
+  },
+  "point/f11552d6d41e44a9b8145c8e3c71f3b0": {
+    "name": "打水漂",
+    "room": [
+      20,
+      1
+    ],
+    "off": [
+      406,
+      208
+    ],
+    "nameEn": "Skipping Across Water"
+  },
+  "marker/custom/f11552d6d41e44a9b8145c8e3c71f3b0": {
+    "hint": "这个其实有点坑，打水漂机制只能靠机缘巧合自己尝试发现。",
+    "hintEn": "This one's a little sneaky. Skipping across water is something you're likely to stumble on by experimenting.",
+    "walkthrough": "主角在滚动时可以安全通过水面。",
+    "walkthroughEn": "You can roll safely across the surface of the water."
+  },
+  "marker/Items/CollectableRelics/CollectableTrophyFruit": {
+    "hint": "你是否已经到达并掌握了 [[标记:custom%2F96c1cf7ee271437ab67052c47a6be56c]] ？",
+    "hintEn": "Have you visited [[标记:custom%2F96c1cf7ee271437ab67052c47a6be56c]] and mastered the technique there?",
+    "walkthrough": "从 [[标记:Checkpoints%2FCheckpointGladeTopNearTower]] 出发，利用 [[标记:custom%2F96c1cf7ee271437ab67052c47a6be56c]] 通过断崖。 到达上部后继续利用该机制，结合[[书页:16]]的滚动能力，到达收集品位置。",
+    "walkthroughEn": "Start at [[标记:Checkpoints%2FCheckpointGladeTopNearTower]] and use the technique from [[标记:custom%2F96c1cf7ee271437ab67052c47a6be56c]] to cross the gap. Once you reach the upper area, use it again along with the rolling technique from [[书页:16]] to reach the collectible."
+  },
+  "marker/Items/CollectableRelics/CollectableTrophyWand": {
+    "hint": "需要通过神庙谜题后获取。神庙谜题解析见对应位置。",
+    "hintEn": "Solve the shrine puzzle to get the wand. See the guide at the shrine for help with the puzzle.",
+    "walkthrough": "",
+    "walkthroughEn": ""
+  },
+  "marker/custom/11ed08c2f295438d98c5ed2e3acdb09f": {
+    "hint": "[[标记:Areas%2FSwampArea%2FLockedSwampCoastDoors%2FDoorTriggerPlateSwampShrineEntrancePuzzleRight]] 右侧的升降板，可以降到很低的位置，但是激活升降板后来不及前往下方乘坐。有没有更快的到达方式？",
+    "hintEn": "The lift to the right of [[标记:Areas%2FSwampArea%2FLockedSwampCoastDoors%2FDoorTriggerPlateSwampShrineEntrancePuzzleRight]] goes quite low, but the walk down after activating it takes too long. Is there a quicker way down?",
+    "walkthrough": "在 (13, 7)房间激活升降板后，立刻通过地图传送至[[标记:Checkpoints%2FCheckpointSwampWorkshopOuterWest]]，然后向上可以赶上正在上升的升降板。",
+    "walkthroughEn": "Activate the lift in room (13, 7) and immediately fast travel to [[标记:Checkpoints%2FCheckpointSwampWorkshopOuterWest]] using the map. Then head up to catch the lift as it rises."
   }
 };
