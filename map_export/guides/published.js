@@ -702,5 +702,261 @@ window.MONOMOON_GUIDES = {
     "hintEn": "The lift to the right of [[标记:Areas%2FSwampArea%2FLockedSwampCoastDoors%2FDoorTriggerPlateSwampShrineEntrancePuzzleRight]] goes quite low, but the walk down after activating it takes too long. Is there a quicker way down?",
     "walkthrough": "在 (13, 7)房间激活升降板后，立刻通过地图传送至[[标记:Checkpoints%2FCheckpointSwampWorkshopOuterWest]]，然后向上可以赶上正在上升的升降板。",
     "walkthroughEn": "Activate the lift in room (13, 7) and immediately fast travel to [[标记:Checkpoints%2FCheckpointSwampWorkshopOuterWest]] using the map. Then head up to catch the lift as it rises."
+  },
+  "marker/Mechanisms/EarthRunes/EarthRunePedestalCatacombs": {
+    "hint": "需要从右侧房间打开机关进入。",
+    "hintEn": "Open the mechanism in the room on the right to enter.",
+    "walkthrough": "在合适的时机，利用地鼠弹向高处同时被怪物抓住，然后放到左侧平台处激活开关。",
+    "walkthroughEn": "At the right moment, use the mole to launch yourself upward, then let the creature grab you and place you on the platform to the left to activate the switch."
+  },
+  "point/a623441cdf374ebba2f77c9ccf2801fd": {
+    "name": "红色神庙谜题",
+    "nameEn": "Red Shrine Puzzle",
+    "room": [
+      16,
+      8
+    ],
+    "off": [
+      400,
+      179
+    ]
+  },
+  "marker/custom/a623441cdf374ebba2f77c9ccf2801fd": {
+    "hint": "书上的页码能否建立起数字的符号映射？\n后续的谜题全部基于符号映射展开。\n||提示：后续谜题三个一组，可以在每一组最后的门前长按机关进行验证，如果答案正确，对应的灯会保持常量||",
+    "hintEn": "Can the page numbers in the book establish a symbol-to-number mapping?\nAll the puzzles that follow are based on this mapping.\n||Hint: The later puzzles come in groups of three. At the door at the end of each group, hold the mechanism to check your answers. If they are correct, the corresponding lights will stay on.||",
+    "walkthrough": "![插图](images/9cb38d25f6f2af46351f49b367cf98aa17f1f8ae2db488460b78af7fa8f4b69e.png)",
+    "walkthroughEn": "![Illustration](images/9cb38d25f6f2af46351f49b367cf98aa17f1f8ae2db488460b78af7fa8f4b69e.png)"
+  },
+  "point/996760ac929f4823ad7520f77e26c19b": {
+    "name": "神庙谜题 #1",
+    "nameEn": "Shrine Puzzle #1",
+    "room": [
+      17,
+      7
+    ],
+    "off": [
+      308,
+      234
+    ]
+  },
+  "marker/custom/996760ac929f4823ad7520f77e26c19b": {
+    "hint": "请注意右侧的横线和 **数字1** 标记。\n![插图](images/3227fccc7e42773b95811832c52a1361289c60c592cfc1808e89558e981dc6f2.png)",
+    "hintEn": "Pay attention to the horizontal lines on the right and the **number 1** marker.\n![Illustration](images/3227fccc7e42773b95811832c52a1361289c60c592cfc1808e89558e981dc6f2.png)",
+    "walkthrough": "计算图中有几根横线。可能还会理解成计算线段数量，但答案错误。\n答案：||503||",
+    "walkthroughEn": "Count the horizontal lines in the picture. You may interpret this as counting the line segments, but that gives the wrong answer.\nAnswer: ||503||"
+  },
+  "point/98a76100739d4ce09b291f3066ca6500": {
+    "name": "神庙谜题 #2",
+    "nameEn": "Shrine Puzzle #2",
+    "room": [
+      16,
+      7
+    ],
+    "off": [
+      225,
+      233
+    ]
+  },
+  "marker/custom/98a76100739d4ce09b291f3066ca6500": {
+    "hint": "注意右侧关于直线线段和**数字0**的提示。\n![插图](images/9c9ab6444f9da4a8e883509847791df502989841af3b4b8cb06b812cb5fdf8da.png)",
+    "hintEn": "Pay attention to the hint about straight line segments on the right and the **number 0**.\n![Illustration](images/9c9ab6444f9da4a8e883509847791df502989841af3b4b8cb06b812cb5fdf8da.png)",
+    "walkthrough": "两个点通过直线连接，计数为零。因此猜测图案中每次转向计数+1。\n||答案：12||",
+    "walkthroughEn": "Two points connected by a straight line count as zero. This suggests that each turn in the pattern adds 1 to the count.\n||Answer: 12||"
+  },
+  "point/35a7f1a4a1e74ee181a3ef9e9a757512": {
+    "name": "神庙谜题 #3",
+    "nameEn": "Shrine Puzzle #3",
+    "room": [
+      15,
+      7
+    ],
+    "off": [
+      266,
+      217
+    ]
+  },
+  "marker/custom/35a7f1a4a1e74ee181a3ef9e9a757512": {
+    "hint": "右侧图案中，两个符号对应的数字分别为2、1。思考图案中哪些元素的计数符合这一规律。另外注意答案输入面板上有分割线，意味着对应墙上两边的计数。\n![插图](images/a4b162f930f640620801b3dddc785ba8e5538ff5452e7bcaad9aceb0409200dd.png)",
+    "hintEn": "The two symbols in the pattern on the right correspond to 2 and 1. Think about which elements in the pattern follow this counting rule. Also note the dividing line on the answer panel, which means the counts correspond to the two sides of the pattern on the wall.\n![Illustration](images/a4b162f930f640620801b3dddc785ba8e5538ff5452e7bcaad9aceb0409200dd.png)",
+    "walkthrough": "需要计算墙上图案中 **X** 的数量。其中右侧的图案需要依靠对称性计算。\n||答案：6|16||",
+    "walkthroughEn": "Count the **X** shapes in the pattern on the wall. Use symmetry to count the pattern on the right.\n||Answer: 6|16||"
+  },
+  "point/185fac3bdcb344d0a229815d8f7e722d": {
+    "name": "神庙谜题 #4",
+    "nameEn": "Shrine Puzzle #4",
+    "room": [
+      15,
+      6
+    ],
+    "off": [
+      324,
+      208
+    ]
+  },
+  "marker/custom/185fac3bdcb344d0a229815d8f7e722d": {
+    "hint": "排除掉共同的方框，剩下的图案符合哪个数字的特征？尤其是最后一个图案。",
+    "hintEn": "After removing the shared frames, which number's features match the remaining patterns? Pay particular attention to the last pattern.",
+    "walkthrough": "![插图](images/6086edba293f2b6faae3252809812b24ad9c339df11e934fbc34976f3616ef2f.png)\n||答案：5297||",
+    "walkthroughEn": "![Illustration](images/6086edba293f2b6faae3252809812b24ad9c339df11e934fbc34976f3616ef2f.png)\n||Answer: 5297||"
+  },
+  "point/f686a0d13ac446468b8a5ffd3fdbd7c5": {
+    "name": "神庙谜题 #5",
+    "nameEn": "Shrine Puzzle #5",
+    "room": [
+      16,
+      6
+    ],
+    "off": [
+      314,
+      230
+    ]
+  },
+  "marker/custom/f686a0d13ac446468b8a5ffd3fdbd7c5": {
+    "hint": "上下两行图案，上面一行都是已有的数字，下面的都是未出现过的图案。要求给出三个数字作为答案。如何进行组合？",
+    "hintEn": "The top row contains patterns for known numbers, while the bottom row contains patterns that have not appeared before. You need to give three numbers as the answer. How should they be combined?",
+    "walkthrough": "上下图案进行组合时，相同位置的笔画进行异或操作（图案进行叠加，若相同位置笔画同时存在则抵消）\n||答案：357||",
+    "walkthroughEn": "When combining the top and bottom patterns, apply XOR to strokes in the same positions. Overlay the patterns, canceling any strokes that appear in both.\n||Answer: 357||"
+  },
+  "point/24f7c152e6384da18d4313705a690683": {
+    "name": "神庙谜题 #6",
+    "nameEn": "Shrine Puzzle #6",
+    "room": [
+      17,
+      6
+    ],
+    "off": [
+      195,
+      207
+    ]
+  },
+  "marker/custom/24f7c152e6384da18d4313705a690683": {
+    "hint": "有哪些数字符合石板上笔画的特征？上面已知的笔画能够确定这两个数字。",
+    "hintEn": "Which numbers have the stroke features shown on the stone slab? The known strokes above identify these two numbers.",
+    "walkthrough": "![插图](images/2dc992e31d5adbd945a583bea2a07a1d6a56c2be2d69822e40218de12b5aef48.png)\n||答案：64||",
+    "walkthroughEn": "![Illustration](images/2dc992e31d5adbd945a583bea2a07a1d6a56c2be2d69822e40218de12b5aef48.png)\n||Answer: 64||"
+  },
+  "point/2bfe3f0b59ee4497b907fb559810d986": {
+    "name": "神庙谜题 #7",
+    "nameEn": "Shrine Puzzle #7",
+    "room": [
+      17,
+      5
+    ],
+    "off": [
+      302,
+      234
+    ]
+  },
+  "marker/custom/2bfe3f0b59ee4497b907fb559810d986": {
+    "hint": "首先需要用月光照亮石板，发现左侧三个点被分别点亮，且部分笔画也被点亮。三个点对应了下方应该输入答案的位置。思考现有的笔画能否确定对应位置的候选数字？\n![插图](images/6e932c2c06641adb9c8cdcd35439c0c0b17380759f4f8faace092d41223b016d.png)",
+    "hintEn": "First, use moonlight to illuminate the slab. You will see three dots on the left light up individually, along with some strokes. The three dots correspond to the answer positions below. Can the existing strokes determine candidate numbers for each position?\n![Illustration](images/6e932c2c06641adb9c8cdcd35439c0c0b17380759f4f8faace092d41223b016d.png)",
+    "walkthrough": "根据点亮时的对应笔画，确认每个位置的候选。墙上的图案为三个数字组合得到，因此可以排除掉有多余笔画的数字，并最终确定每个位置的选择。（其中蓝色为匹配的笔画，红色为不匹配的）\n![插图](images/751d2ced315f4759a6da38c93afb688cd2804e7ca2767cd71dea0f8b08ecb440.png)\n||答案：523||",
+    "walkthroughEn": "Use the strokes that light up to identify the candidates for each position. The pattern on the wall is made by combining three numbers, so eliminate numbers that add extra strokes and determine the choice for each position. (Blue shows matching strokes, and red shows mismatches.)\n![Illustration](images/751d2ced315f4759a6da38c93afb688cd2804e7ca2767cd71dea0f8b08ecb440.png)\n||Answer: 523||"
+  },
+  "point/8794b86324e44cd7a1455ca422f1d11d": {
+    "name": "神庙谜题 #8",
+    "nameEn": "Shrine Puzzle #8",
+    "room": [
+      16,
+      5
+    ],
+    "off": [
+      318,
+      218
+    ]
+  },
+  "marker/custom/8794b86324e44cd7a1455ca422f1d11d": {
+    "hint": "由于所有的数字均能在上面的点阵笔画中进行表示，因此需要考虑每个三角形中的点代表什么，为什么数量均≤2。第一个感觉放入哪个数字比较合适，它是怎么匹配图案中的点？\n",
+    "hintEn": "Since every number can be represented by the dotted strokes above, consider what the dots in each triangle represent and why their counts are all at most 2. Which number seems like a good fit for the first one, and how does it match the dots in the pattern?\n",
+    "walkthrough": "三角形中点亮的点代表三条边中匹配的边数。最后一块石板可能有多种画法，但是只有一种合法的画法能够对应唯一的数字。\n![插图](images/1250ac0889db522f65c6ceb2cf850b65f910ecb18c79ae8bc3bc5d4991a45003.png)\n||答案：097||",
+    "walkthroughEn": "The lit dots in each triangle represent how many of its three sides match. The final slab may have several possible drawings, but only one valid drawing corresponds to a unique number.\n![Illustration](images/1250ac0889db522f65c6ceb2cf850b65f910ecb18c79ae8bc3bc5d4991a45003.png)\n||Answer: 097||"
+  },
+  "point/c141211d60aa4fd4b6a21de256ad4c3d": {
+    "name": "神庙谜题 #9",
+    "nameEn": "Shrine Puzzle #9",
+    "room": [
+      15,
+      5
+    ],
+    "off": [
+      358,
+      230
+    ]
+  },
+  "marker/custom/c141211d60aa4fd4b6a21de256ad4c3d": {
+    "hint": "点亮月亮，发现一共点亮了四个格子，且数量为1 | 2 | 1，与下方输入答案的分割线相符。且墙上的图案与输入答案的机关类似。\n||神庙的谜题都是三个一组||",
+    "hintEn": "Light the moon to reveal four lit cells. Their counts are 1 | 2 | 1, matching the dividers in the answer input below. The pattern on the wall also resembles the answer mechanism.\n||The shrine puzzles come in groups of three.||",
+    "walkthrough": "神庙中只有第二组谜题是按照 4 | 3 | 2 分组。因此需要取 [[标记:custom%2F185fac3bdcb344d0a229815d8f7e722d]] 的第三位答案、[[标记:custom%2Ff686a0d13ac446468b8a5ffd3fdbd7c5]] 的第一、三位答案和 [[标记:custom%2F24f7c152e6384da18d4313705a690683]] 的第二位答案进行组合。\n||答案：9374||",
+    "walkthroughEn": "Only the second group of shrine puzzles is divided as 4 | 3 | 2. Take the third answer digit from [[标记:custom%2F185fac3bdcb344d0a229815d8f7e722d]], the first and third digits from [[标记:custom%2Ff686a0d13ac446468b8a5ffd3fdbd7c5]], and the second digit from [[标记:custom%2F24f7c152e6384da18d4313705a690683]], then combine them.\n||Answer: 9374||"
+  },
+  "marker/Areas/CatacombsArea/DeepCatacombs/BreakableDeepCatacombs@160,92": {
+    "hint": "需要利用右侧房间中多余的三角滑块来构造斜坡滚动撞破。",
+    "hintEn": "Use the spare triangular slider in the room on the right to build a ramp and roll into it to break the wall.",
+    "walkthrough": "",
+    "walkthroughEn": ""
+  },
+  "marker/Areas/CavernArea/CavernMelodyRuneFountain": {
+    "hint": "右侧的树枝干从粗到细排列，使用月亮照亮后气泡中出现标记。",
+    "hintEn": "The branches on the right are arranged from thick to thin. Light them with the moon to reveal a sequence in the bubbles.",
+    "walkthrough": "喷泉弹奏顺序：\nD | |\n| W |\nD | |\nW | |\n| | D\n| A |\n| W |\nS | |",
+    "walkthroughEn": "Play the fountain in this order:\nD | |\n| W |\nD | |\nW | |\n| | D\n| A |\n| W |\nS | |"
+  },
+  "marker/Areas/CliffsArea/CliffsMelodyRuneFountain": {
+    "hint": "水豚在泡温泉时，等待一段时间会开始吹奏口哨。注意到温泉的热气从粗到细排列。",
+    "hintEn": "While the capybara is relaxing in the hot spring, wait for it to start whistling. Notice that the steam from the spring is arranged from thick to thin.",
+    "walkthrough": "弹奏顺序为：\n| | D\n| A |\n| | S\nA | |\nS | |\n| S |\n| A |",
+    "walkthroughEn": "Play the sequence:\n| | D\n| A |\n| | S\nA | |\nS | |\n| S |\n| A |"
+  },
+  "marker/Areas/DenArea/DenMelodyRuneFountain": {
+    "hint": "将注意力放在从粗到细排列的三根土柱上，七只地鼠从上到下依次从不同的方向探出头来。",
+    "hintEn": "Focus on the three soil pillars arranged from thick to thin. The seven moles poke their heads out one after another from different directions.",
+    "walkthrough": "土柱粗细对应了琴弦，地鼠探出头的方向代表需要弹奏的音符，顺序为：\n| W |\n| A |\n| S |\nS | |\nD | |\n| | A\n| W |",
+    "walkthroughEn": "The pillar thicknesses correspond to the strings, and the directions the moles face indicate the notes. Play them in this order:\n| W |\n| A |\n| S |\nS | |\nD | |\n| | A\n| W |"
+  },
+  "marker/Areas/CoastArea/CoastMelodyRuneFountain": {
+    "hint": "仔细观察瀑布后方山上的花纹。",
+    "hintEn": "Carefully examine the pattern on the mountain behind the waterfall.",
+    "walkthrough": "瀑布的粗细代表了对应的琴弦。演奏顺序是：\n| | W\n| S |\nA | |\n| | A\n| W |\nD | |\n| S |",
+    "walkthroughEn": "The waterfall's thickness represents the corresponding strings. Play the sequence:\n| | W\n| S |\nA | |\n| | A\n| W |\nD | |\n| S |"
+  },
+  "marker/Mechanisms/EarthRunes/EarthRunePedestalForest": {
+    "hint": "需要将松果带到这个房间。",
+    "hintEn": "Bring a pinecone to this room.",
+    "walkthrough": "将(21, 15)的松果带走，沿左侧房间一路上行，利用树洞中松鼠抓取松果的弹性到达高处。",
+    "walkthroughEn": "Take the pinecone from (21, 15) and carry it upward through the rooms on the left. Use the squirrel in the tree hollow to bounce the pinecone to the upper area."
+  },
+  "point/9de0310ce64941ca917130ad2ec04a23": {
+    "name": "滚动起始点 #9",
+    "nameEn": "Rolling Start #9",
+    "room": [
+      22,
+      15
+    ],
+    "off": [
+      392,
+      77
+    ]
+  },
+  "marker/custom/9de0310ce64941ca917130ad2ec04a23": {
+    "hint": "从这里出发滚动可以到达松子房间，用于到达 [[标记:Mechanisms%2FEarthRunes%2FEarthRunePedestalForest]]",
+    "hintEn": "Start rolling here to reach the pinecone room and access [[标记:Mechanisms%2FEarthRunes%2FEarthRunePedestalForest]].",
+    "walkthrough": "",
+    "walkthroughEn": ""
+  },
+  "marker/Mechanisms/EarthRunes/EarthRunePedestalSwamp": {
+    "hint": "需要激活红色火焰后才能到达。",
+    "hintEn": "Activate the red flame before you can reach this altar.",
+    "walkthrough": "从 [[标记:Mechanisms%2FTorchPillars%2FPillarSwamp]] 出发，破坏 [[标记:TileMaps%2FThornTiles%40-123%2C55]] 向右前进，利用红月使青蛙吞食失败，即可触发升降板到达祭坛。",
+    "walkthroughEn": "Start at [[标记:Mechanisms%2FTorchPillars%2FPillarSwamp]], break [[标记:TileMaps%2FThornTiles%40-123%2C55]], and head right. Use the red moon to make the frog fail to eat, which triggers the lift to the altar."
+  },
+  "marker/Mechanisms/EarthRunes/EarthRunePedestalTundra": {
+    "hint": "可以利用某些机制将生物移除。",
+    "hintEn": "Some mechanisms can be used to remove creatures.",
+    "walkthrough": "利用[[标记:custom%2F8b9c5d4d0e234b6f816ed851c5ec8b34]]，将羊吸引到右侧墙壁后，碰撞羊向右离开房间。",
+    "walkthroughEn": "Use [[标记:custom%2F8b9c5d4d0e234b6f816ed851c5ec8b34]] to lure the sheep to the wall on the right, then collide with it to push it out of the room."
+  },
+  "page/25": {
+    "analysis": "当月亮在其他房间时，翻开书页即可获取宝箱。（利用了悬浮石柱的特性）",
+    "analysisEn": "When the moon is in another room, turn to this page to reveal the chest. (This uses the floating stone pillars.)"
   }
 };
