@@ -8,7 +8,10 @@
 <link rel="stylesheet" href="../guides/guide.css">
 <style>
   html, body { margin:0; height:100%; background:#101014; overflow:hidden; font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; color:#e8e2d0; }
-  #map { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  #map,#features { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #map { cursor:grab; touch-action:none; }
+  #light,#features { pointer-events:none; }
+  #light { position:fixed; top:0; left:0; }
   #map.panning { cursor:grabbing; }
   #map.moonfollow { cursor:none; }
   .panel { position:fixed; background:rgba(14,14,20,.84); border:1px solid rgba(255,230,160,.22); border-radius:10px; padding:10px 14px; backdrop-filter:blur(6px); user-select:none; box-shadow:0 4px 18px rgba(0,0,0,.45); }
@@ -61,6 +64,9 @@
   #radius:focus-visible { outline:2px solid #84ddc9; outline-offset:3px }
   #baseLayer { min-width:122px }
   #status { bottom:14px; left:14px; max-width:calc(100% - 58px); font-size:12px; font-family:Consolas,monospace; pointer-events:none; }
+  @media (min-width:641px) {
+    #left:has(#sidebarToggle[aria-expanded="true"]) ~ #status { left:342px; max-width:calc(100% - 434px) }
+  }
   #left { top:6px; left:12px; width:min(318px,calc(100vw - 24px)); max-height:calc(100dvh - 12px); box-sizing:border-box; display:flex; flex-direction:column; padding:0; overflow:hidden; background:#161b20f5; border-color:#535247 }
   .bulk { display:flex; align-items:center; gap:6px }
   .dock-head { display:grid; grid-template-areas:"title book" "language book"; grid-template-columns:1fr auto; align-items:center; gap:5px 10px; padding:11px 14px 7px }
@@ -87,7 +93,7 @@
   }
   #legend .sw { box-sizing:border-box; width:22px; height:22px; padding:3px; object-fit:contain; border-radius:50%; flex:none; background:#d6cdbd; border:1px solid #171921; image-rendering:pixelated; }
   #legend .cnt { color:#9a9a8a; font-size:12px; margin-left:auto; font-family:Consolas,monospace; }
-  #tip { position:fixed; display:none; pointer-events:none; z-index:5; font-size:12px; line-height:1.55; padding:6px 10px; }
+  #tip { position:fixed; top:0; left:0; display:none; pointer-events:none; z-index:5; font-size:12px; line-height:1.55; padding:6px 10px; white-space:pre-line; }
   #tip b { color:#ffe6a0; }
   kbd { background:#333; border-radius:4px; padding:0 5px; font-family:Consolas,monospace; }
   #helpDock { position:fixed; right:14px; bottom:14px; z-index:5 }
@@ -155,6 +161,8 @@
 </head>
 <body>
 <canvas id="map"></canvas>
+<canvas id="light" aria-hidden="true" hidden></canvas>
+<canvas id="features" aria-hidden="true"></canvas>
 <div id="loading">正在加载地图…</div>
 
 <div id="left" class="panel">
@@ -245,8 +253,10 @@
   const TILE = L.tile;
   const Z0_FACTOR = L.scaleZ1 / L.scaleZ0;             // one z0 pixel = 4 z1 pixels
   const canvas = document.getElementById('map');
-  const ctx = canvas.getContext('2d');
-  const off = document.createElement('canvas');
+  const baseCtx = canvas.getContext('2d', {alpha:false});
+  const features = document.getElementById('features');
+  const ctx = features.getContext('2d');
+  const off = document.getElementById('light');
   const octx = off.getContext('2d');
   const statusEl = document.getElementById('status');
   const loadingEl = document.getElementById('loading');
@@ -257,70 +267,104 @@
   const state = { moon: false, pinned: false, light: { x: WORLD_W / 2, y: WORLD_H / 2 }, mouse: { sx: 0, sy: 0, inside: false }, radiusRooms: radiusControl.valueAsNumber, base: 'natural', markerNames: true };
 
   // ------------------------------------------------------------------ tiles
-  const tiles = new Map();
-  const NTX = Math.ceil(WORLD_W / TILE), NTY = Math.ceil(WORLD_H / TILE);
-  const NTX2 = Math.ceil(WORLD_W * 2 / TILE), NTY2 = Math.ceil(WORLD_H * 2 / TILE);
-  function tileImg(layer, z, tx, ty, ntx, nty) {
-    if (tx < 0 || ty < 0 || tx >= ntx || ty >= nty) return null;
-    const key = layer + ':' + z + ':' + tx + ':' + ty;
-    let img = tiles.get(key);
-    if (!img) {
-      img = new Image();
-      img.onload = requestDraw;
-      img.src = 'tiles/' + layer + '/' + z + '/' + tx + '_' + ty + '.png';
-      tiles.set(key, img);
-    }
-    return img;
-  }
-  const z0 = {};
-  let loaded0 = 0;
-  for (const k of ['natural', 'moon']) {
-    z0[k] = new Image();
-    z0[k].onload = () => { loaded0++; requestDraw(); if (loaded0 >= 1) loadingEl.style.opacity = '0'; };
-    z0[k].src = 'tiles/' + k + '/z0.png';
+  const BASE = 1, LIGHT = 2, FEATURES = 4, POINTER = 8, VIEW = BASE | LIGHT | FEATURES | POINTER;
+  let raf = 0, dirty = 0, fitted = false;
+  function requestDraw(parts = VIEW) {
+    dirty |= parts;
+    if (!raf) raf = requestAnimationFrame(() => {
+      const parts = dirty;
+      raf = dirty = 0;
+      draw(parts);
+    });
   }
 
-  let raf = 0;
-  function requestDraw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+  // Map insertion order is the LRU order. Never evict an in-flight visible tile.
+  const tiles = new Map(), overviews = new Map();
+  const baseTiles = new Set(), lightTiles = new Set();
+  const tileBudget = navigator.deviceMemory <= 4 ? 8 : 16; // 16 MiB per full RGBA tile
+  function tileImage(path, needed, cache = tiles) {
+    let img = cache.get(path);
+    if (!img) {
+      img = new Image();
+      img.onload = img.onerror = () => {
+        if (baseTiles.has(img)) requestDraw(BASE);
+        if (lightTiles.has(img)) requestDraw(LIGHT);
+      };
+      img.src = 'tiles/' + path + '.png';
+    } else cache.delete(path);
+    cache.set(path, img);
+    needed.add(img);
+    return img;
+  }
+  function trimTiles() {
+    for (const [path, img] of tiles) {
+      if (tiles.size <= tileBudget) break;
+      if (!baseTiles.has(img) && !lightTiles.has(img)) tiles.delete(path);
+    }
+  }
+  tileImage('natural/z0', baseTiles, overviews);
 
   function resize() {
     dpr = window.devicePixelRatio || 1;
     VW = innerWidth; VH = innerHeight;
-    canvas.width = Math.round(VW * dpr); canvas.height = Math.round(VH * dpr);
-    off.width = canvas.width; off.height = canvas.height;
-    requestDraw();
+    canvas.width = features.width = Math.round(VW * dpr);
+    canvas.height = features.height = Math.round(VH * dpr);
+    markerSprites.clear();
+    showTip(null);
+    if (fitted && VW > 640) fit();
+    else requestDraw();
   }
   addEventListener('resize', resize);
 
-  function applyTransform(c) {
-    c.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * (VW / 2 - view.x * view.scale), dpr * (VH / 2 - view.y * view.scale));
+  function applyTransform(c, left = 0, top = 0) {
+    c.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * (VW / 2 - view.x * view.scale) - left, dpr * (VH / 2 - view.y * view.scale) - top);
   }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-  // Draws a layer with three resolution levels, each drawn with nearest-neighbour when magnified so
-  // pixels stay crisp: z0 = 1/8 overview (always), z1 = 1/2 tiles (scale >= 0.25), z2 = native tiles (scale >= 2).
-  function drawTiles(c, layer, z, ntx, nty, worldPerPx) {
-    const size = TILE * worldPerPx;                       // tile size in world (z1) pixels
-    const x0 = view.x - VW / (2 * view.scale), x1 = view.x + VW / (2 * view.scale);
-    const y0 = view.y - VH / (2 * view.scale), y1 = view.y + VH / (2 * view.scale);
-    const tx0 = Math.floor(x0 / size), tx1 = Math.floor(x1 / size);
-    const ty0 = Math.floor(y0 / size), ty1 = Math.floor(y1 / size);
-    c.imageSmoothingEnabled = view.scale * worldPerPx < 1;  // bilinear only when minifying
-    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-      const img = tileImg(layer, z, tx, ty, ntx, nty);
-      if (img && img.complete && img.naturalWidth) c.drawImage(img, tx * size, ty * size, img.naturalWidth * worldPerPx, img.naturalHeight * worldPerPx);
+  function drawLayer(c, layer, needed, left = 0, top = 0) {
+    needed.clear();
+    applyTransform(c, left, top);
+    const start = screenToWorld(left / dpr, top / dpr);
+    const end = screenToWorld((left + c.canvas.width) / dpr, (top + c.canvas.height) / dpr);
+    // Only request and paint coarser levels while the finer one has gaps.
+    const ready = [];
+    let covered = false;
+    for (let level = view.scale >= 2 ? 2 : view.scale >= 0.25 ? 1 : 0; level && !covered; level--) {
+      const size = TILE / level;
+      const x1 = Math.ceil(Math.min(end.x, WORLD_W) / size);
+      const y1 = Math.ceil(Math.min(end.y, WORLD_H) / size);
+      covered = true;
+      for (let y = Math.max(0, Math.floor(start.y / size)); y < y1; y++) {
+        for (let x = Math.max(0, Math.floor(start.x / size)); x < x1; x++) {
+          const img = tileImage(`${layer}/z${level}/${x}_${y}`, needed);
+          if (img.complete && img.naturalWidth) ready.push({img, x:x * size, y:y * size, level});
+          else covered = false;
+        }
+      }
     }
-  }
-  function drawLayer(c, layer) {
-    applyTransform(c);
-    const z0img = z0[layer];
-    if (z0img.complete && z0img.naturalWidth) {
-      c.imageSmoothingEnabled = view.scale * Z0_FACTOR < 1;
-      c.drawImage(z0img, 0, 0, z0img.naturalWidth * Z0_FACTOR, z0img.naturalHeight * Z0_FACTOR);
+    if (!covered) {
+      let img = tileImage(layer + '/z0', needed, overviews);
+      if (needed === baseTiles && layer === 'moon' && !img.naturalWidth) {
+        img = tileImage('natural/z0', needed, overviews);
+      }
+      covered = img.complete && img.naturalWidth > 0;
+      if (covered) {
+        c.imageSmoothingEnabled = view.scale * Z0_FACTOR < 1;
+        c.drawImage(img, 0, 0, img.naturalWidth * Z0_FACTOR, img.naturalHeight * Z0_FACTOR);
+      }
     }
-    if (view.scale >= 0.25) drawTiles(c, layer, 'z1', NTX, NTY, 1);
-    if (view.scale >= 2) drawTiles(c, layer, 'z2', NTX2, NTY2, 0.5);
+    if (needed === baseTiles && !loadingEl.style.opacity) {
+      if (covered || ready.length) loadingEl.style.opacity = '0';
+      else if (overviews.get('natural/z0').complete) {
+        loadingEl.textContent = Locale.english ? 'Map preview unavailable. Zoom in to load tiles.' : '地图预览加载失败，请放大查看分块地图。';
+      }
+    }
+    for (let i = ready.length - 1; i >= 0; i--) {
+      const {img, x, y, level} = ready[i];
+      c.imageSmoothingEnabled = view.scale < level;
+      c.drawImage(img, x, y, img.naturalWidth / level, img.naturalHeight / level);
+    }
   }
 
   // ------------------------------------------------------------------ moon light mask (ordered-dither edge, in z1 pixels)
@@ -465,12 +509,8 @@
       footprints.set(marker, path);
     }
   }
-  function visibleMarkers() {
-    const out = [];
-    for (const m of markers) { if (catOn[m.layer]) out.push(m); }
-    return out;
-  }
-  const spriteImages = new Map();
+  let enabledMarkers = markers;
+  const spriteImages = new Map(), markerSprites = new Map();
   const sceneIcons = {
     'earth_rune_pedestal.tscn': 'earth-pedestal',
     'knowledge_chamber_pillar.tscn': 'knowledge-pillar', 'sky_shrine.tscn': 'sky-shrine',
@@ -490,7 +530,7 @@
   function spriteImage(key) {
     if (!spriteImages.has(key)) {
       const image = new Image();
-      image.onload = requestDraw;
+      image.onload = () => requestDraw(FEATURES);
       image.src = 'icons/' + key + '.png';
       spriteImages.set(key, image);
     }
@@ -499,6 +539,31 @@
   function markerRadius() {
     return view.scale < 0.2 ? 8 : view.scale < 0.6 ? 10 : 13;
   }
+  function markerSprite(key, radius) {
+    const id = radius + ':' + key;
+    const cached = markerSprites.get(id);
+    if (cached) return cached;
+    const image = spriteImage(key);
+    const ready = image.complete && image.naturalWidth;
+    if (!ready && markerSprites.has(radius)) return markerSprites.get(radius);
+    const sprite = document.createElement('canvas');
+    const half = Math.ceil((radius + 1) * dpr);
+    sprite.width = sprite.height = 2 * half;
+    const c = sprite.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, half, half);
+    c.beginPath(); c.arc(0, 0, radius, 0, Math.PI * 2);
+    c.fillStyle = '#d6cdbd'; c.fill();
+    c.lineWidth = 2; c.strokeStyle = '#171921'; c.stroke();
+    if (ready) {
+      const scale = (radius * 2 - 4) / Math.max(image.naturalWidth, image.naturalHeight);
+      const width = Math.round(image.naturalWidth * scale), height = Math.round(image.naturalHeight * scale);
+      c.imageSmoothingEnabled = false;
+      c.drawImage(image, -width / 2, -height / 2, width, height);
+    }
+    markerSprites.set(ready ? id : radius, sprite);
+    return sprite;
+  }
+  for (const marker of markers) marker.sprite = spriteKey(marker);
   function markerLabel(m) {
     const displayName = Guide.displayName(m);
     if (Locale.english) return displayName;
@@ -559,7 +624,7 @@
     const link = document.getElementById('bookLink');
     link.href = Locale.link('../book_pages/index.html' + (marker ? '#page=' + marker.id : ''));
     link.textContent = marker ? (Locale.english ? 'Read ' : '翻开') + Locale.page(marker.id) : Locale.t('书页图鉴');
-    requestDraw();
+    requestDraw(FEATURES | POINTER);
   }
   function drawMarker(m, R, wantLabels, labelBoxes, isHover) {
     const { sx, sy } = worldToScreen(m.x, m.y);
@@ -568,16 +633,9 @@
       ctx.beginPath(); ctx.arc(sx, sy, R + 5, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.5; ctx.stroke();
     }
-    const image = spriteImage(spriteKey(m));
-    ctx.beginPath(); ctx.arc(sx, sy, R, 0, Math.PI * 2);
-    ctx.fillStyle = '#d6cdbd'; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = '#171921'; ctx.stroke();
-    if (image.complete && image.naturalWidth) {
-      const scale = (R * 2 - 4) / Math.max(image.naturalWidth, image.naturalHeight);
-      const width = Math.round(image.naturalWidth * scale), height = Math.round(image.naturalHeight * scale);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(image, Math.round(sx - width / 2), Math.round(sy - height / 2), width, height);
-    }
+    const sprite = markerSprite(m.sprite, R);
+    const size = sprite.width / dpr;
+    ctx.drawImage(sprite, Math.round(sx * dpr) / dpr - size / 2, Math.round(sy * dpr) / dpr - size / 2, size, size);
     if ((wantLabels || isHover) && m.k !== 'checkpoint') {
       const text = markerLabel(m);
       const tw = ctx.measureText(text).width;
@@ -602,14 +660,17 @@
     ctx.font = '12px Consolas, "Microsoft YaHei", monospace';
     const R = markerRadius();
     const wantLabels = state.markerNames && view.scale >= 0.6;
-    const labelBoxes = [], list = visibleMarkers();
-    for (const m of list) if (m !== hover) drawMarker(m, R, wantLabels, labelBoxes, false);
-    if (hover && list.includes(hover)) drawMarker(hover, R, true, labelBoxes, true);
+    const labelBoxes = [];
+    ctx.imageSmoothingEnabled = false;
+    for (const m of enabledMarkers) if (m !== hover) drawMarker(m, R, wantLabels, labelBoxes, false);
+    if (hover && catOn[hover.layer]) drawMarker(hover, R, true, labelBoxes, true);
   }
   function hitTest(sx, sy) {
-    let best = null, bd = markerRadius() + 4;
-    for (const m of visibleMarkers()) {
-      const p = worldToScreen(m.x, m.y), dd = Math.hypot(p.sx - sx, p.sy - sy);
+    let best = null, bd = (markerRadius() + 4) ** 2;
+    for (const m of enabledMarkers) {
+      const dx = (m.x - view.x) * view.scale + VW / 2 - sx;
+      if (dx * dx >= bd) continue;
+      const dy = (m.y - view.y) * view.scale + VH / 2 - sy, dd = dx * dx + dy * dy;
       if (dd < bd) { bd = dd; best = m; }
     }
     if (!best && catOn.breakable && view.scale >= 0.6) {
@@ -621,8 +682,22 @@
     return best;
   }
   const tip = document.getElementById('tip');
+  let tipMarker = null, tipWidth = 0, tipHeight = 0;
   function showTip(m, sx, sy) {
-    if (!m || activeMarker) { tip.style.display = 'none'; return; }
+    if (!m || activeMarker) {
+      if (tipMarker) tip.style.display = 'none';
+      tipMarker = null;
+      return;
+    }
+    if (tipMarker !== m) {
+      tipMarker = m;
+      fillTip(m);
+      tip.style.display = 'block';
+      tipWidth = tip.offsetWidth; tipHeight = tip.offsetHeight;
+    }
+    tip.style.transform = `translate(${Math.min(sx + 16, VW - tipWidth - 8)}px,${Math.min(sy + 16, VH - tipHeight - 8)}px)`;
+  }
+  function fillTip(m) {
     const cat = catOf(m.layer);
     const area = L.labels[m.room[0] + ',' + m.room[1]] || '—';
     tip.textContent = '';
@@ -632,44 +707,78 @@
     }
     tip.appendChild(document.createTextNode('\n' + cat.name + (m.dark ? ' · ' + Locale.t('黑暗区域') : '') + '\n' + Locale.t('房间') + ' (' + m.room[0] + ', ' + m.room[1] + ') · ' + Locale.t(area)));
     const h = document.createElement('span'); h.className = 'hint'; h.textContent = '\n' + (m.node ? m.node + ' · ' : '') + m.scene; tip.appendChild(h);
-    tip.style.whiteSpace = 'pre-line';
-    tip.style.display = 'block';
-    tip.style.left = Math.min(sx + 16, VW - tip.offsetWidth - 8) + 'px';
-    tip.style.top = Math.min(sy + 16, VH - tip.offsetHeight - 8) + 'px';
   }
 
   // ------------------------------------------------------------------ main draw
-  function draw() {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#101014'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    drawLayer(ctx, state.base);
-    if (state.moon) {
-      const r = state.radiusRooms * RW;
-      // lit layer, masked by the moon light
-      octx.setTransform(1, 0, 0, 1, 0, 0);
-      octx.clearRect(0, 0, off.width, off.height);
-      drawLayer(octx, 'moon');
-      applyTransform(octx);
+  function drawLight() {
+    lightTiles.clear();
+    if (!state.moon) {
+      off.hidden = true;
+      if (off.width) off.width = 0;
+      return;
+    }
+    const r = state.radiusRooms * RW;
+    const {sx, sy} = worldToScreen(state.light.x, state.light.y);
+    const radius = r * view.scale * 1.15;
+    const extent = Math.ceil(Math.max(radius, 16) * dpr) + 1;
+    const cx = sx * dpr, cy = sy * dpr;
+    off.hidden = cx + extent < 0 || cy + extent < 0 || cx - extent > canvas.width || cy - extent > canvas.height;
+    if (off.hidden) return;
+
+    // Keep the light canvas at a stable size as the cursor moves near a screen edge.
+    const width = Math.min(canvas.width, extent * 2), height = Math.min(canvas.height, extent * 2);
+    const left = clamp(Math.round(cx) - extent, 0, canvas.width - width);
+    const top = clamp(Math.round(cy) - extent, 0, canvas.height - height);
+    if (off.width !== width) off.width = width;
+    if (off.height !== height) off.height = height;
+    off.style.width = width / dpr + 'px'; off.style.height = height / dpr + 'px';
+    off.style.transform = `translate(${left / dpr}px,${top / dpr}px)`;
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+    octx.clearRect(0, 0, width, height);
+    if (state.base !== 'moon') {
+      drawLayer(octx, 'moon', lightTiles, left, top);
       octx.imageSmoothingEnabled = view.scale < 1;
       const m = getMask(r);
       octx.globalCompositeOperation = 'destination-in';
       octx.drawImage(m, state.light.x - m.width / 2, state.light.y - m.height / 2);
       octx.globalCompositeOperation = 'source-over';
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(off, 0, 0);
-      // aqua glow + moon icon
-      const { sx, sy } = worldToScreen(state.light.x, state.light.y);
-      const R = r * view.scale * 1.15;
-      const g = ctx.createRadialGradient(sx * dpr, sy * dpr, 0, sx * dpr, sy * dpr, Math.max(1, R * dpr));
-      g.addColorStop(0, 'rgba(110,255,255,0.20)'); g.addColorStop(1, 'rgba(110,255,255,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(moonIcon, sx * dpr - 16 * dpr, sy * dpr - 16 * dpr, 32 * dpr, 32 * dpr);
     }
-    drawOverlays();
-    drawRoutes();
-    drawMarkers();
-    positionBubble();
-    // status
+    octx.setTransform(dpr, 0, 0, dpr, cx - left, cy - top);
+    const glow = octx.createRadialGradient(0, 0, 0, 0, 0, radius);
+    glow.addColorStop(0, 'rgba(110,255,255,0.20)'); glow.addColorStop(1, 'rgba(110,255,255,0)');
+    octx.fillStyle = glow;
+    octx.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+    octx.drawImage(moonIcon, -16, -16);
+  }
+  function draw(parts) {
+    if (parts & POINTER) {
+      const {inside, sx, sy} = state.mouse;
+      const next = inside && !flightTarget && !pinch && !(drag && moved) ? hitTest(sx, sy) : null;
+      if (next !== hover) { hover = next; parts |= FEATURES; }
+      showTip(hover, sx, sy);
+      if (inside && state.moon && !state.pinned && !drag && !pinch) {
+        state.light = screenToWorld(sx, sy);
+        parts |= LIGHT;
+      }
+    }
+    if (parts & BASE) {
+      baseCtx.setTransform(1, 0, 0, 1, 0, 0);
+      baseCtx.fillStyle = '#101014'; baseCtx.fillRect(0, 0, canvas.width, canvas.height);
+      drawLayer(baseCtx, state.base, baseTiles);
+    }
+    if (parts & LIGHT) drawLight();
+    if (parts & (BASE | LIGHT)) trimTiles();
+    if (parts & FEATURES) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, features.width, features.height);
+      drawOverlays();
+      drawRoutes();
+      drawMarkers();
+      positionBubble();
+    }
+    if (parts & POINTER) updateStatus();
+  }
+  function updateStatus() {
     let info = '';
     if (state.mouse.inside) {
       if (hover) info = catOf(hover.layer).name + '：' + markerName(hover) + ' · ' + Locale.t('房间') + ' (' + hover.room[0] + ', ' + hover.room[1] + ')';
@@ -680,23 +789,31 @@
         else info = Locale.t('空白区域');
       }
     }
-    statusEl.textContent = Locale.t('缩放') + ' ' + Math.round(view.scale * 100) + '%' + (info ? ' · ' + info : '') + (state.moon ? (state.pinned ? ' · ' + Locale.t('🌙 已钉住') : ' · ' + Locale.t('🌙 跟随鼠标')) : '');
+    const text = Locale.t('缩放') + ' ' + Math.round(view.scale * 100) + '%' + (info ? ' · ' + info : '') + (state.moon ? (state.pinned ? ' · ' + Locale.t('🌙 已钉住') : ' · ' + Locale.t('🌙 跟随鼠标')) : '');
+    if (statusEl.textContent !== text) statusEl.textContent = text;
   }
 
   // ------------------------------------------------------------------ navigation
-  function zoomAt(sx, sy, f) {
+  function zoomAt(sx, sy, f, continuous = false) {
     stopFlight();
     let ns = clamp(view.scale * f, 0.02, 8);
-    if (ns >= 1) ns = Math.round(ns * 4) / 4;          // quarter steps when magnifying: even pixel sizes
+    if (!continuous && ns >= 1) ns = Math.round(ns * 4) / 4;
+    if (ns === view.scale) return;
+    fitted = false;
     const wx = view.x + (sx - VW / 2) / view.scale, wy = view.y + (sy - VH / 2) / view.scale;
     view.scale = ns;
     view.x = wx - (sx - VW / 2) / ns; view.y = wy - (sy - VH / 2) / ns;
     requestDraw();
   }
+  function sidebarInset() {
+    return VW > 640 && !$('sidebarControls').hidden ? $('left').getBoundingClientRect().right + 12 : 0;
+  }
   function fit() {
     stopFlight();
-    view.scale = Math.min(VW / WORLD_W, VH / WORLD_H) * 0.92;
-    view.x = WORLD_W / 2; view.y = WORLD_H / 2;
+    fitted = true;
+    const inset = sidebarInset();
+    view.scale = Math.min((VW - inset) / WORLD_W, VH / WORLD_H) * 0.92;
+    view.x = WORLD_W / 2 - inset / (2 * view.scale); view.y = WORLD_H / 2;
     requestDraw();
   }
   let flightFrame = 0;
@@ -708,18 +825,20 @@
   }
   function flyToMarker(marker, {fromBook = false, updateHistory = true} = {}) {
     stopFlight();
+    fitted = false;
     openMarker(null, false);
     hover = null;
     showTip(null);
     const start = { ...view };
     const scale = 1.5;
+    const targetX = marker.x - sidebarInset() / (2 * scale);
     const started = performance.now();
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 460;
     flightTarget = marker;
     function advance(now) {
       const progress = duration ? Math.min(1, (now - started) / duration) : 1;
       const eased = progress * progress * (3 - 2 * progress);
-      view.x = start.x + (marker.x - start.x) * eased;
+      view.x = start.x + (targetX - start.x) * eased;
       view.y = start.y + (marker.y - start.y) * eased;
       view.scale = start.scale + (scale - start.scale) * eased;
       if (progress < 1) flightFrame = requestAnimationFrame(advance);
@@ -759,15 +878,14 @@
     if (drag && pointers.size === 1) {
       const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
       if (Math.abs(dx) + Math.abs(dy) > 3) { moved = true; canvas.classList.add('panning'); }
-      if (moved) { view.x = drag.x - dx / view.scale; view.y = drag.y - dy / view.scale; }
-    } else if (state.moon && !state.pinned) {
-      const w = screenToWorld(e.clientX, e.clientY); state.light.x = w.x; state.light.y = w.y;
+      if (moved) {
+        fitted = false;
+        view.x = drag.x - dx / view.scale; view.y = drag.y - dy / view.scale;
+        requestDraw();
+        return;
+      }
     }
-    // marker under the cursor (not while panning)
-    const h = (drag && moved) ? null : hitTest(e.clientX, e.clientY);
-    if (h !== hover) hover = h;
-    showTip(hover, e.clientX, e.clientY);
-    requestDraw();
+    requestDraw(POINTER);
   });
   canvas.addEventListener('pointerup', e => {
     let tappedMarker = false;
@@ -792,10 +910,13 @@
     }
     if (pointers.size === 0) drag = null;
     else if (pointers.size === 1) { const [p] = [...pointers.values()]; drag = { sx: p.sx, sy: p.sy, x: view.x, y: view.y }; }
-    requestDraw();
+    requestDraw(POINTER);
   });
-  canvas.addEventListener('pointerleave', () => { state.mouse.inside = false; hover = null; showTip(null); requestDraw(); });
-  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015))); }, { passive: false });
+  canvas.addEventListener('pointerleave', () => { state.mouse.inside = false; requestDraw(POINTER); });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), true);
+  }, { passive: false });
   canvas.addEventListener('dblclick', e => zoomAt(e.clientX, e.clientY, 2));
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -891,6 +1012,7 @@
     $('sidebarControls').hidden = !open;
     $('sidebarToggle').setAttribute('aria-expanded', String(open));
     $('sidebarToggle').textContent = Locale.t(open ? '折叠' : '展开');
+    if (fitted && VW > 640) fit();
   }
   $('sidebarToggle').onclick = () => {
     closeLayerMenu();
@@ -918,13 +1040,13 @@
   document.addEventListener('click', event => {
     if (!$('help').hidden && !helpDock.contains(event.target)) setHelpOpen(false);
   });
-  function setPinned(v) { state.pinned = v; canvas.classList.toggle('moonfollow', state.moon && !v); requestDraw(); }
-  function setMoon(v) { state.moon = v; $('moonToggle').checked = v; setPinned(false); requestDraw(); }
+  function setPinned(v) { state.pinned = v; canvas.classList.toggle('moonfollow', state.moon && !v); requestDraw(LIGHT | POINTER); }
+  function setMoon(v) { state.moon = v; $('moonToggle').checked = v; setPinned(false); }
   $('moonToggle').addEventListener('change', e => setMoon(e.target.checked));
-  $('radius').addEventListener('input', e => { state.radiusRooms = parseFloat(e.target.value); $('radiusVal').textContent = state.radiusRooms; requestDraw(); });
-  $('baseLayer').addEventListener('change', e => { state.base = e.target.value; requestDraw(); });
+  $('radius').addEventListener('input', e => { state.radiusRooms = parseFloat(e.target.value); $('radiusVal').textContent = state.radiusRooms; requestDraw(LIGHT); });
+  $('baseLayer').addEventListener('change', e => { state.base = e.target.value; requestDraw(BASE | LIGHT); });
   $('reset').addEventListener('click', fit);
-  routeToggle.addEventListener('change', requestDraw);
+  routeToggle.addEventListener('change', () => requestDraw(FEATURES));
   // legend = one checkbox per marker category (swatch doubles as the legend symbol colour)
   const legendRows = $('legendRows');
   const layerChecks = new Map();
@@ -1022,14 +1144,18 @@
     $('layersAll').disabled = count === CATS.length;
   }
   function setLayer(key, visible) {
-    catOn[key] = layerChecks.get(key).checked = visible;
+    if (catOn[key] !== visible) {
+      catOn[key] = visible;
+      enabledMarkers = markers.filter(m => catOn[m.layer]);
+    }
+    layerChecks.get(key).checked = visible;
     if (!visible && openLayerMenu?.key === key) closeLayerMenu();
     if (!visible && flightTarget?.layer === key) stopFlight();
     if (!visible && activeMarker?.layer === key) openMarker(null);
     if (!visible && key === 'page') selectBookMarker(null);
     hover = null;
     showTip(null);
-    requestDraw();
+    requestDraw(FEATURES | POINTER);
   }
   function setAllLayers(visible) {
     for (const category of CATS) setLayer(category.key, visible);
@@ -1101,7 +1227,7 @@
   if (!M) { const r = document.createElement('div'); r.className = 'hint'; r.textContent = Locale.t('未找到 markers.js'); legendRows.appendChild(r); }
   filterMarkers();
   updateLayerCount();
-  $('markerNames').addEventListener('change', e => { state.markerNames = e.target.checked; requestDraw(); });
+  $('markerNames').addEventListener('change', e => { state.markerNames = e.target.checked; requestDraw(FEATURES); });
   addEventListener('keydown', e => {
     if ($('pointDialog').open) return;
     if (pickingPoint && e.key === 'Escape') { e.preventDefault(); cancelPicking(); return; }
@@ -1111,12 +1237,13 @@
     // ignore keys typed into text fields / selects; checkbox focus must not swallow the shortcuts
     if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && !['checkbox', 'button'].includes(e.target.type))) return;
     if (e.key.startsWith('Arrow') || e.key === 'Escape') stopFlight();
+    if (e.key.startsWith('Arrow')) fitted = false;
     switch (e.key) {
       case 'm': case 'M': setMoon(!state.moon); break;
-      case 'n': case 'N': state.markerNames = !state.markerNames; $('markerNames').checked = state.markerNames; requestDraw(); break;
+      case 'n': case 'N': state.markerNames = !state.markerNames; $('markerNames').checked = state.markerNames; requestDraw(FEATURES); break;
       case '0': fit(); break;
-      case '+': case '=': zoomAt(VW / 2, VH / 2, 1.5); break;
-      case '-': case '_': zoomAt(VW / 2, VH / 2, 1 / 1.5); break;
+      case '+': case '=': zoomAt((VW + sidebarInset()) / 2, VH / 2, 1.5); break;
+      case '-': case '_': zoomAt((VW + sidebarInset()) / 2, VH / 2, 1 / 1.5); break;
       case 'ArrowLeft': view.x -= 100 / view.scale; requestDraw(); break;
       case 'ArrowRight': view.x += 100 / view.scale; requestDraw(); break;
       case 'ArrowUp': view.y -= 100 / view.scale; requestDraw(); break;
@@ -1138,7 +1265,9 @@
       const saved = history.state?.mapView;
       if (saved && Math.abs(saved.x - linked.x) * saved.scale < VW / 2 &&
           Math.abs(saved.y - linked.y) * saved.scale < VH / 2) {
+        fitted = false;
         Object.assign(view, saved);
+        requestDraw();
         openMarker(linked, false);
         if (!Guide.open) $('bubbleClose').focus({preventScroll:true});
       } else {
